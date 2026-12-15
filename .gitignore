@@ -1,0 +1,17 @@
+.DS_Store
+.build/
+build/
+dist/
+*.app/
+__pycache__/
+*.py[cod]
+.env*
+*.log
+*.sqlite*
+*.db*
+*.pem
+*.key
+*.json
+!examples/status.json
+*.jsonl
+*.zip
