@@ -4,8 +4,6 @@
 
 **[下载 Perch Owl v0.1.0 通用版 DMG](https://github.com/flashlight-8302/Perch-Owl/releases/download/v0.1.0/Perch-Owl-0.1.0-universal.dmg)** · [SHA-256](https://github.com/flashlight-8302/Perch-Owl/releases/download/v0.1.0/Perch-Owl-0.1.0-universal.dmg.sha256) · macOS 14+ · Apple 芯片和 Intel
 
-> **本版未经 Apple 公证。** 应用使用本地临时签名。首次打开时，macOS 可能会拦截。仅在确认来源可信后，按 [Apple 官方说明](https://support.apple.com/zh-cn/guide/mac-help/mh40616/mac) 操作。请勿关闭系统安全保护。
-
 1. 打开 DMG。
 2. 将 Perch Owl 拖到「应用程序」。
 3. 从「应用程序」启动 Perch Owl。
