@@ -1,0 +1,14 @@
+format = 'UDZO'
+filesystem = 'HFS+'
+compression_level = 9
+size = '128m'
+files = ['standalone/Perch Owl.app']
+symlinks = {'Applications': '/Applications'}
+icon = 'art/PerchOwl.icns'
+background = 'art/install.png'
+window_rect = ((210, 160), (600, 350))
+icon_locations = {'Perch Owl.app': (151, 184), 'Applications': (449, 184)}
+hide_extensions = []
+icon_size = 114
+text_size = 14
+show_icon_preview = True

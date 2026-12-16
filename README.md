@@ -2,7 +2,7 @@
 
 # Perch Owl
 
-**[下载 Perch Owl v0.1.0 通用版 DMG](https://github.com/flashlight-8302/Perch-Owl/releases/download/v0.1.0/Perch-Owl-0.1.0-universal.dmg)** · [SHA-256](https://github.com/flashlight-8302/Perch-Owl/releases/download/v0.1.0/Perch-Owl-0.1.0-universal.dmg.sha256) · macOS 14+ · Apple 芯片和 Intel
+**[最新版本和校验文件](https://github.com/flashlight-8302/Perch-Owl/releases/latest)** · [下载 v0.1.0 DMG](https://github.com/flashlight-8302/Perch-Owl/releases/download/v0.1.0/Perch-Owl-0.1.0-universal.dmg) · [SHA-256](https://github.com/flashlight-8302/Perch-Owl/releases/download/v0.1.0/Perch-Owl-0.1.0-universal.dmg.sha256) · macOS 14+ · Apple 芯片和 Intel
 
 1. 打开 DMG。
 2. 将 Perch Owl 拖到「应用程序」。
@@ -31,7 +31,7 @@ cd Perch-Owl
 open ".build/Perch Owl.app"
 ```
 
-DMG 为 v0.1.0 的第 2 次构建。安装版增加了内置运行环境、首次启动引导和示例。应用包内的 `Contents/Resources/distribution.patch` 记录了 Swift 改动。[CPython 3.13.18](https://github.com/astral-sh/python-build-standalone/releases/tag/20261211) 及组件许可见应用包的 `Contents/Resources/Runtime/`。
+[独立打包说明](packaging/README.md)介绍本机打包、校验和标签发布。
 
 源码构建使用系统 Python。构建脚本只在本机临时签名。
 

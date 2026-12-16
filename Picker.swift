@@ -36,7 +36,13 @@ enum Sessions {
         try await Task.detached(priority: .utility) {
             guard let script = Bundle.main.url(forResource: resource, withExtension: "py") else { throw CocoaError(.fileNoSuchFile) }
             let proc = Process(), pipe = Pipe()
+            #if BUNDLED_PYTHON
+            guard let runtime = Bundle.main.resourceURL?.appendingPathComponent("Runtime/bin/python3.13"),
+                  FileManager.default.isExecutableFile(atPath:runtime.path) else { throw CocoaError(.fileNoSuchFile) }
+            proc.executableURL = runtime
+            #else
             proc.executableURL = URL(fileURLWithPath: "/usr/bin/python3")
+            #endif
             proc.arguments = ["-I", "-B", script.path] + args
             proc.standardOutput = pipe
             proc.standardError = FileHandle.nullDevice
@@ -192,7 +198,7 @@ final class Choices: ObservableObject {
         do {
             let result = try JSONDecoder().decode(PanelData.self, from: await Sessions.run(["panel"], input: provider.enabled ? provider.input() : nil))
             if token == revision { panel = result }
-        } catch { message = "无法读取本机会话列表" }
+        } catch { message = "未读取到 Codex 会话。隔夜实验可独立使用。" }
     }
     func toggle(_ row: ChatChoice) {
         guard changing.insert(row.id).inserted else { return }

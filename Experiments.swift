@@ -219,6 +219,13 @@ final class ExperimentMonitor: ObservableObject {
             self.error = true
         }
     }
+    func loadExample() {
+        guard let url = Bundle.main.url(forResource:"status",withExtension:"json"),
+              !extra.contains(url.path) else { return }
+        extra.append(url.path)
+        UserDefaults.standard.set(extra,forKey:"experimentFiles")
+        restart()
+    }
     func addFiles() {
         selecting = true
         defer { selecting = false }
@@ -435,7 +442,17 @@ struct ExperimentView: View {
                 ScrollView {
                     VStack(alignment:.leading,spacing:9) {
                         if report.rows.isEmpty {
-                            Text(full.rows.isEmpty ? "点击「添加实验」选择状态 JSON 文件。" : "当前筛选下没有实验").foregroundStyle(.secondary).padding(.vertical,32)
+                            if full.rows.isEmpty {
+                                VStack(spacing:12) {
+                                    Image(systemName:"moon.stars.fill").font(.largeTitle).foregroundStyle(Theme.accent)
+                                    Text("先看看实验进度长什么样").font(.headline)
+                                    Text("示例数据保存在应用内，无需登录。").foregroundStyle(.secondary)
+                                    Button("载入示例") { mode = "all"; project = ""; lab.loadExample() }.glassAction()
+                                    Text("有自己的状态文件？点击下方「添加实验」。").font(.caption).foregroundStyle(.secondary)
+                                }.frame(maxWidth:.infinity).padding(.vertical,40)
+                            } else {
+                                Text("当前筛选下没有实验").foregroundStyle(.secondary).padding(.vertical,32)
+                            }
                         }
                         ForEach(report.rows) { row in card(row).id(row.id) }
                     }
@@ -471,7 +488,7 @@ struct ExperimentView: View {
                     if !lab.extra.isEmpty {
                         Divider()
                         ForEach(lab.extra,id:\.self) { path in
-                            Button("停止监控 · " + (path as NSString).abbreviatingWithTildeInPath) { lab.stopFile(path) }
+                            Button(path == Bundle.main.url(forResource:"status",withExtension:"json")?.path ? "移除示例" : "停止监控 · " + (path as NSString).abbreviatingWithTildeInPath) { lab.stopFile(path) }
                         }
                     }
                 }.menuStyle(.borderlessButton).fixedSize()

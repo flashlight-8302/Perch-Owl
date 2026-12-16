@@ -1,76 +1,117 @@
-name: Publish verified Perch Owl installer
+name: Build and publish Perch Owl
 on:
   workflow_dispatch:
   push:
     branches: [main]
-    paths: [.github/workflows/publish-by-tag.yml]
-    tags:
-      - v0.1.0
-concurrency: perch-owl-v0.1.0
+    paths:
+      - '.github/workflows/publish-by-tag.yml'
+      - 'packaging/**'
+      - 'build.sh'
+      - 'test.sh'
+    tags: ['v*']
+
 permissions:
-  contents: write
+  contents: read
+concurrency:
+  group: perch-owl-${{ github.ref }}
+  cancel-in-progress: false
+
 jobs:
-  publish:
-    if: github.repository == 'flashlight-8302/Perch-Owl'
-    runs-on: ubuntu-latest
-    timeout-minutes: 8
+  build:
+    name: Build and test universal DMG
+    runs-on: macos-26
+    timeout-minutes: 30
+    outputs:
+      version: ${{ steps.version.outputs.version }}
+      checksum: ${{ steps.digest.outputs.checksum }}
+      artifact: ${{ steps.digest.outputs.artifact }}
     steps:
-      - name: Download and verify the existing public release
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+          ref: ${{ github.sha }}
+      - name: Resolve version
+        id: version
         shell: bash
         run: |
           set -euo pipefail
-          file=Perch-Owl-0.1.0-universal.dmg
-          base=https://github.com/Baijia-Yu/Perch-Owl/releases/download/v0.1.0
-          curl -q -fsSL --retry 3 --proto '=https' "$base/$file" -o "$file"
-          printf '%s  %s\n' 1a1c211698c6083a4d82c630fdc48dd90db6868d8b45eb9daa4d4983b3871bd2 "$file" > "$file.sha256"
-          sha256sum -c "$file.sha256"
-      - name: Publish the DMG and checksum
-        shell: bash
+          if [[ "$GITHUB_REF_TYPE" == tag ]]; then
+            [[ "$GITHUB_REF_NAME" =~ ^v(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)$ ]] || exit 2
+            version="${GITHUB_REF_NAME#v}"
+          else
+            version=$(plutil -extract CFBundleShortVersionString raw Info.plist)
+          fi
+          echo "version=$version" >> "$GITHUB_OUTPUT"
+      - name: Run Swift and Python tests
+        run: ./test.sh
+      - name: Build, mount and smoke-test installer
+        env:
+          VERSION: ${{ steps.version.outputs.version }}
+        run: ./packaging/build-dmg.sh "$VERSION"
+      - id: digest
+        name: Record verified installer digest
+        env:
+          VERSION: ${{ steps.version.outputs.version }}
+        run: |
+          echo "artifact=installer-$GITHUB_RUN_ID-$GITHUB_RUN_ATTEMPT" >> "$GITHUB_OUTPUT"
+          cd "dist/$VERSION"
+          file="Perch-Owl-$VERSION-universal.dmg"
+          shasum -a 256 -c "$file.sha256"
+          echo "checksum=$(cut -d ' ' -f 1 "$file.sha256")" >> "$GITHUB_OUTPUT"
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: ${{ steps.digest.outputs.artifact }}
+          path: dist/${{ steps.version.outputs.version }}/Perch-Owl-*.dmg*
+          if-no-files-found: error
+          retention-days: 7
+          compression-level: 0
+
+  release:
+    name: Publish verified installer
+    needs: build
+    if: github.event_name == 'push' && github.ref_type == 'tag' && github.repository == 'flashlight-8302/Perch-Owl'
+    permissions:
+      contents: write
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: ${{ needs.build.outputs.artifact }}
+      - name: Verify artifacts and publish only a new tag
         env:
           GH_TOKEN: ${{ github.token }}
+          VERSION: ${{ needs.build.outputs.version }}
+          SHA256: ${{ needs.build.outputs.checksum }}
+        shell: bash
         run: |
           set -euo pipefail
-          file=Perch-Owl-0.1.0-universal.dmg
-          test "$(gh api "repos/$GITHUB_REPOSITORY/git/ref/tags/v0.1.0" --jq .object.sha)" = 56f837f59ef87eaf341831bb420c10e3df4343e1
-          if gh release view v0.1.0 --repo "$GITHUB_REPOSITORY" --json url; then
-            echo "Existing release left unchanged"
+          tag="v$VERSION"
+          [[ "$tag" == "$GITHUB_REF_NAME" && "$SHA256" =~ ^[a-f0-9]{64}$ ]]
+          file="Perch-Owl-$VERSION-universal.dmg"
+          printf '%s  %s\n' "$SHA256" "$file" | cmp - "$file.sha256"
+          sha256sum -c "$file.sha256"
+          ref="repos/$GITHUB_REPOSITORY/commits/$tag"
+          test "$(gh api "$ref" --jq .sha)" = "$GITHUB_SHA"
+          if gh release view "$tag" --repo "$GITHUB_REPOSITORY" --json url; then
+            echo "Release exists. Keeping all notes and assets."
             exit 0
           fi
-          cat > notes.md <<'RELEASE'
-          **[下载 Perch Owl v0.1.0 通用版 DMG](https://github.com/flashlight-8302/Perch-Owl/releases/download/v0.1.0/Perch-Owl-0.1.0-universal.dmg)** · [SHA-256](https://github.com/flashlight-8302/Perch-Owl/releases/download/v0.1.0/Perch-Owl-0.1.0-universal.dmg.sha256) · macOS 14+ · Apple 芯片和 Intel
+          base="$GITHUB_SERVER_URL/$GITHUB_REPOSITORY"
+          url="$base/releases/download/$tag/$file"
+          cat > notes.md <<NOTES
+          **[下载 Perch Owl $tag 通用版 DMG]($url)** · [SHA-256]($url.sha256) · macOS 14+ · Apple 芯片和 Intel
 
           1. 打开 DMG。
           2. 将 Perch Owl 拖到「应用程序」。
           3. 从「应用程序」启动 Perch Owl。
-          4. 在首次打开的面板中点击「载入示例」。
-          5. 确认 Demo 显示 **12/40**。
+          4. 点击「载入示例」，确认 Demo 显示 12/40。
 
-          没有看到面板？右键猫头鹰，选择「隔夜实验助手」。
+          桌宠和本机实验监控无需登录。安装包内置 Python。保存记忆和备份需另行配置 Claude-Mem。
 
-          DMG 内置 Python 运行环境。桌宠和本机实验监控无需登录，也无需安装 Xcode。真实进度来自你选择的状态文件。会话摘要需要兼容的 Codex 会话和模型服务。保存记忆与备份需要另行配置 Claude-Mem。
+          SHA-256 · $SHA256
 
-          Perch Owl 是独立维护的 macOS 桌面伴侣。感谢 [Claude-Mem](https://github.com/thedotmack/claude-mem) 社区提供的工作流与本地记忆服务。
-
-          ### v0.1.0
-
-          - 猫头鹰支持贴边、倒挂、动效和玻璃外观设置。
-          - 隔夜实验助手支持多个本机 JSON 和一个可选 SSH 来源。可以按项目筛选、置顶或复制交接记录。
-          - 可按 Codex 会话启用摘要，选择模型与详细程度，查看用量。归档后自动暂停。
-          - 可连接单独安装的 Claude-Mem 查看服务状态、保存摘要和触发本地备份。
-
-          ### 校验与构建信息
-
-          下载 DMG 和同名校验文件。在下载目录中执行以下命令。
-
-          ```sh
-          shasum -a 256 -c Perch-Owl-0.1.0-universal.dmg.sha256
-          ```
-
-          预期 SHA-256 为 `1a1c211698c6083a4d82c630fdc48dd90db6868d8b45eb9daa4d4983b3871bd2`。
-
-          DMG 为 v0.1.0 的第 2 次构建。安装版增加了内置运行环境、首次启动引导和示例。应用包内的 `Contents/Resources/distribution.patch` 记录了 Swift 改动。[CPython 3.13.18](https://github.com/astral-sh/python-build-standalone/releases/tag/20261211) 及组件许可见应用包的 `Contents/Resources/Runtime/`。
-
-          请参阅[使用与隐私说明](https://github.com/flashlight-8302/Perch-Owl/blob/main/README.md)及[上游许可说明](https://github.com/flashlight-8302/Perch-Owl/blob/v0.1.0/THIRD_PARTY_NOTICES.md)。本仓库独立实现采用 MIT 许可。Claude-Mem 单独分发。
-          RELEASE
-          gh release create v0.1.0 --repo "$GITHUB_REPOSITORY" --verify-tag --latest \
-            --title 'Perch Owl v0.1.0 · 隔夜实验与会话摘要' --notes-file notes.md "$file" "$file.sha256"
+          [对应源码]($base/tree/$GITHUB_SHA) · [使用与隐私说明]($base/blob/$tag/README.md) · [许可说明]($base/blob/$tag/THIRD_PARTY_NOTICES.md)
+          NOTES
+          gh release create "$tag" --repo "$GITHUB_REPOSITORY" --verify-tag \
+            --title "Perch Owl $tag" --notes-file notes.md "$file" "$file.sha256"

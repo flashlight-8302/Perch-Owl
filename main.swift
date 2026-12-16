@@ -226,7 +226,9 @@ final class Companion: NSObject, NSApplicationDelegate, NSWindowDelegate {
         item.menu = makeMenu()
         model.lab.start()
         scheduleTuck()
-        if CommandLine.arguments.contains("--show-experiments") {
+        let firstLaunch = !UserDefaults.standard.bool(forKey:"didShowWelcome")
+        if firstLaunch { UserDefaults.standard.set(true,forKey:"didShowWelcome") }
+        if firstLaunch || CommandLine.arguments.contains("--show-experiments") {
             showExperiments()
         } else if CommandLine.arguments.contains("--show-latest-summary") {
             Task { @MainActor in
@@ -452,6 +454,20 @@ final class Companion: NSObject, NSApplicationDelegate, NSWindowDelegate {
         scheduleTuck()
     }
     @objc func quit() { NSApp.terminate(nil) }
+}
+if CommandLine.arguments.contains("--check-install") {
+    Task {
+        do {
+            guard let url = Bundle.main.url(forResource:"status",withExtension:"json") else { throw CocoaError(.fileNoSuchFile) }
+            let data = try await Sessions.run([url.path],resource:"projects")
+            let report = try JSONDecoder().decode(ExperimentReport.self,from:data)
+            guard report.rows.count == 1, report.rows.first?.progress == "12/40" else { throw CocoaError(.fileReadCorruptFile) }
+            _ = try await Sessions.run(["--help"])
+            print("PASS: Python, session imports and demo 12/40")
+            exit(0)
+        } catch { print("Install check failed"); exit(1) }
+    }
+    dispatchMain()
 }
 if CommandLine.arguments.contains("--status") {
     Task {
