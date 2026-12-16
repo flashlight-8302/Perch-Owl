@@ -16,10 +16,16 @@ concurrency:
   group: perch-owl-${{ github.ref }}
   cancel-in-progress: false
 
+# One recovery attempt for the queued-out v0.1.1 run. The source is fixed to
+# the existing tag commit, and the tag is rechecked before publishing.
+env:
+  SOURCE_SHA: ${{ (github.ref == 'refs/heads/main' && github.event.before == 'dbfed882d30aaefd446a4dcc0f36b9802aac3eef') && 'c2f527eb1860a26548a5c3e5c815052d5794ff6d' || github.sha }}
+  SOURCE_REF: ${{ (github.ref == 'refs/heads/main' && github.event.before == 'dbfed882d30aaefd446a4dcc0f36b9802aac3eef') && 'v0.1.1' || github.ref_name }}
+
 jobs:
   build:
     name: Build and test universal DMG
-    runs-on: macos-26
+    runs-on: macos-26-intel
     timeout-minutes: 30
     outputs:
       version: ${{ steps.version.outputs.version }}
@@ -29,14 +35,15 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
-          ref: ${{ github.sha }}
+          ref: ${{ env.SOURCE_SHA }}
       - name: Resolve version
         id: version
         shell: bash
         run: |
           set -euo pipefail
+          test "$(git rev-parse HEAD)" = "$SOURCE_SHA"
           if [[ "$GITHUB_REF_TYPE" == tag ]]; then
-            [[ "$GITHUB_REF_NAME" =~ ^v(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)$ ]] || exit 2
+            [[ "$SOURCE_REF" =~ ^v(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)$ ]] || exit 2
             version="${GITHUB_REF_NAME#v}"
           else
             version=$(plutil -extract CFBundleShortVersionString raw Info.plist)
@@ -69,7 +76,7 @@ jobs:
   release:
     name: Publish verified installer
     needs: build
-    if: github.event_name == 'push' && github.ref_type == 'tag' && github.repository == 'flashlight-8302/Perch-Owl'
+    if: github.event_name == 'push' && (github.ref_type == 'tag' || (github.ref == 'refs/heads/main' && github.event.before == 'dbfed882d30aaefd446a4dcc0f36b9802aac3eef')) && github.repository == 'flashlight-8302/Perch-Owl'
     permissions:
       contents: write
     runs-on: ubuntu-latest
@@ -87,12 +94,12 @@ jobs:
         run: |
           set -euo pipefail
           tag="v$VERSION"
-          [[ "$tag" == "$GITHUB_REF_NAME" && "$SHA256" =~ ^[a-f0-9]{64}$ ]]
+          [[ "$tag" == "$SOURCE_REF" && "$SHA256" =~ ^[a-f0-9]{64}$ ]]
           file="Perch-Owl-$VERSION-universal.dmg"
           printf '%s  %s\n' "$SHA256" "$file" | cmp - "$file.sha256"
           sha256sum -c "$file.sha256"
           ref="repos/$GITHUB_REPOSITORY/commits/$tag"
-          test "$(gh api "$ref" --jq .sha)" = "$GITHUB_SHA"
+          test "$(gh api "$ref" --jq .sha)" = "$SOURCE_SHA"
           if gh release view "$tag" --repo "$GITHUB_REPOSITORY" --json url; then
             echo "Release exists. Keeping all notes and assets."
             exit 0
@@ -119,7 +126,7 @@ jobs:
 
           SHA-256 · $SHA256
 
-          [对应源码]($base/tree/$GITHUB_SHA) · [使用与隐私说明]($base/blob/$tag/README.md) · [许可说明]($base/blob/$tag/THIRD_PARTY_NOTICES.md)
+          [对应源码]($base/tree/$SOURCE_SHA) · [使用与隐私说明]($base/blob/$tag/README.md) · [许可说明]($base/blob/$tag/THIRD_PARTY_NOTICES.md)
           NOTES
           gh release create "$tag" --repo "$GITHUB_REPOSITORY" --verify-tag \
             --title "Perch Owl $tag" --notes-file notes.md "$file" "$file.sha256"

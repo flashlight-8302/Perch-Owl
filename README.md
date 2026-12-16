@@ -10,13 +10,13 @@
 <p align="center"><strong>Track runs on your Mac desktop. Summarize selected Codex chats.</strong></p>
 
 <p align="center">
-  <a href="https://github.com/flashlight-8302/Perch-Owl/releases/download/v0.1.1/Perch-Owl-0.1.1-universal.dmg"><img src="docs/download-en.png" width="226" alt="Download Perch Owl v0.1.1 for Mac (.dmg)"></a>
+  <a href="https://github.com/flashlight-8302/Perch-Owl/releases/download/v0.1.0/Perch-Owl-0.1.0-universal.dmg"><img src="docs/download-en.png" width="226" alt="Download Perch Owl v0.1.0 for Mac (.dmg)"></a>
 </p>
 
 <p align="center">
   macOS 14+ &nbsp;·&nbsp; Apple silicon &amp; Intel<br>
-  v0.1.1 &nbsp;·&nbsp; <a href="https://github.com/flashlight-8302/Perch-Owl/releases/latest">Latest release</a> &nbsp;·&nbsp;
-  <a href="https://github.com/flashlight-8302/Perch-Owl/releases/download/v0.1.1/Perch-Owl-0.1.1-universal.dmg.sha256">SHA-256</a>
+  v0.1.0 &nbsp;·&nbsp; <a href="https://github.com/flashlight-8302/Perch-Owl/releases/latest">Latest release</a> &nbsp;·&nbsp;
+  <a href="https://github.com/flashlight-8302/Perch-Owl/releases/download/v0.1.0/Perch-Owl-0.1.0-universal.dmg.sha256">SHA-256</a>
 </p>
 
 <p align="center">
@@ -34,17 +34,15 @@
 
 ## Get started
 
-No login or Python setup needed for local monitoring.
+No login or Python setup needed for local monitoring. The app uses Simplified Chinese.
 
 1. **Install.** Open the DMG and drag **Perch Owl** into **Applications**.
 2. **Launch.** Open **Perch Owl** from Applications. If macOS blocks it, see [Apple’s guidance](https://support.apple.com/guide/mac-help/mh40616/mac).
-3. **Try the demo.** Click **Load demo**. The sample stays at **12/40**.
-
-**Language** · Perch Owl follows your Mac’s preferred languages by default. Right-click the owl and open **Settings → Language** (设置 → 语言). Choose **System**, **简体中文**, or **English**. The change applies immediately and persists after restart. New summaries use this language. Saved summaries remain unchanged.
+3. **Try the demo.** Click **载入示例** (Load demo). The sample stays at **12/40**.
 
 | On the owl | What happens |
 | :--- | :--- |
-| Right-click | Choose **Experiment Monitor** to reopen the experiment monitor. |
+| Right-click | Choose **隔夜实验助手** to reopen the experiment monitor. |
 | Double-click | Open your Codex chats and summary settings. |
 | Drag to an edge | Tuck the owl away. At the top, it hangs upside down. |
 
@@ -62,7 +60,7 @@ Have your script update a file called `status.json`. To try it by hand, save thi
 }
 ```
 
-1. Click **Add experiment**. Select the file and confirm with **Start monitoring**.
+1. Click **添加实验** (Add experiment). Select the file and confirm with **添加监控** (Start monitoring).
 2. Click the **pin** to keep this run on your desktop.
 3. Change `completed` to `14` and save. Expect **14/40** in about five seconds.
 
@@ -89,7 +87,7 @@ Use `done` only when the counts match. If a running file stops updating for 30 m
 Perch Owl supports one remote file. SSH monitoring is off by default. When enabled, it reads the file about every two minutes.
 
 1. Verify the host and set up non-interactive SSH access. The remote machine needs Python 3.
-2. Open **Sources → Add SSH source**.
+2. Open **监控来源 → 添加 SSH 来源** (Monitoring sources → Add SSH source).
 3. Enter a trusted SSH alias and the absolute path to the remote JSON file.
 
 Use only letters A–Z or a–z, digits, dots, slashes, hyphens, and underscores in the path.
@@ -100,7 +98,7 @@ Use only letters A–Z or a–z, digits, dots, slashes, hyphens, and underscores
 
 You’ll need compatible local Codex chats. To save memories or run backups, install and start [Claude-Mem](https://github.com/thedotmack/claude-mem) separately.
 
-1. Double-click the owl and open **Settings**.
+1. Double-click the owl and open **设置** (Settings).
 2. Pick a model through your Codex account or a Chat Completions API.
 3. Enable summaries for individual chats. The next completed assistant reply starts the first summary.
 
