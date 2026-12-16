@@ -10,13 +10,13 @@
 <p align="center"><strong>在桌面看实验进度，按需整理 Codex 会话。</strong></p>
 
 <p align="center">
-  <a href="https://github.com/flashlight-8302/Perch-Owl/releases/download/v0.1.0/Perch-Owl-0.1.0-universal.dmg"><img src="docs/download-zh.png" width="182" alt="下载 Perch Owl v0.1.0 Mac 安装包（DMG）"></a>
+  <a href="https://github.com/flashlight-8302/Perch-Owl/releases/download/v0.1.1/Perch-Owl-0.1.1-universal.dmg"><img src="docs/download-zh.png" width="182" alt="下载 Perch Owl v0.1.1 Mac 安装包（DMG）"></a>
 </p>
 
 <p align="center">
   macOS 14+ &nbsp;·&nbsp; Apple 芯片和 Intel<br>
-  v0.1.0 &nbsp;·&nbsp; <a href="https://github.com/flashlight-8302/Perch-Owl/releases/latest">最新版本</a> &nbsp;·&nbsp;
-  <a href="https://github.com/flashlight-8302/Perch-Owl/releases/download/v0.1.0/Perch-Owl-0.1.0-universal.dmg.sha256">SHA-256 校验文件</a>
+  v0.1.1 &nbsp;·&nbsp; <a href="https://github.com/flashlight-8302/Perch-Owl/releases/latest">最新版本</a> &nbsp;·&nbsp;
+  <a href="https://github.com/flashlight-8302/Perch-Owl/releases/download/v0.1.1/Perch-Owl-0.1.1-universal.dmg.sha256">SHA-256 校验文件</a>
 </p>
 
 <p align="center">
@@ -34,7 +34,7 @@
 
 ## 先试试自带的示例
 
-本机监控无需登录。安装包自带 Python。应用界面为简体中文。
+本机监控无需登录。安装包自带 Python。
 
 1. 打开下载的 DMG。
 2. 将 **Perch Owl** 拖到「应用程序」。
@@ -42,6 +42,10 @@
 4. 点击 **「载入示例」**。
 
 看到 **Demo · 12/40** 就成功了。示例进度固定不变。若系统拦截应用，请先阅读 [Apple 的说明](https://support.apple.com/zh-cn/guide/mac-help/mh40616/mac)。
+
+**切换语言**　应用默认跟随系统语言。右键点击猫头鹰。打开「设置 → 语言」。可选「跟随系统」「简体中文」或「English」。如果界面为英文，入口是 **Settings → Language**。
+
+语言选择立即生效，重启后保留。新摘要使用所选语言。已保存的摘要保持原样。
 
 | 操作 | 猫头鹰的功能 |
 | :--- | :--- |
