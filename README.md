@@ -32,6 +32,21 @@
 
 No login or Python setup needed for local monitoring.
 
+### Install with Codex
+
+Paste this into Codex **on your Mac**. The [Perch Owl skill](skills/perch-owl/SKILL.md) checks the v0.1.1 download and installs it in `~/Applications`. It keeps existing copies and leaves chat summaries and SSH off on a new install.
+
+```text
+Use $skill-installer to install this skill:
+https://github.com/flashlight-8302/Perch-Owl/tree/main/skills/perch-owl
+Read the installed SKILL.md now. Use it to install Perch Owl on this Mac,
+open the app, and check the built-in demo.
+```
+
+You can later ask Codex to “Use $perch-owl to connect this project’s training script to the owl.” The app works without the skill.
+
+### Install manually
+
 1. **Install.** Open the DMG and drag **Perch Owl** into **Applications**.
 2. **Launch.** Open **Perch Owl** from Applications. If macOS blocks it, see [Apple’s guidance](https://support.apple.com/guide/mac-help/mh40616/mac).
 3. **Try the demo.** Click **Load demo**. The sample stays at **12/40**.

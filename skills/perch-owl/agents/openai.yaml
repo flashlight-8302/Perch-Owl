@@ -1,0 +1,4 @@
+interface:
+  display_name: "Perch Owl"
+  short_description: "Install Perch Owl and connect a Mac experiment"
+  default_prompt: "Use $perch-owl to install Perch Owl on my Mac and check that the built-in demo works."

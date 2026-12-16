@@ -28,9 +28,26 @@
 
 </details>
 
-## 先试试自带的示例
+## 安装和试用
 
 本机监控无需登录。安装包自带 Python。
+
+### 让 Codex 帮你安装
+
+在 Mac 上将下面这段话发给 Codex。[安装技能](skills/perch-owl/SKILL.md)会校验 v0.1.1 安装包。应用安装在 `~/Applications`。已有版本会保留。新安装默认关闭会话摘要和 SSH。
+
+```text
+请用 $skill-installer 安装这个技能
+https://github.com/flashlight-8302/Perch-Owl/tree/main/skills/perch-owl
+现在读取已安装的 SKILL.md。
+用它在这台 Mac 上安装 Perch Owl。
+打开应用。
+验证内置示例。
+```
+
+以后可以对 Codex 说「用 $perch-owl 接入这个项目的训练脚本」。手动安装无需这个技能。
+
+### 手动安装
 
 1. 打开下载的 DMG。
 2. 将 **Perch Owl** 拖到「应用程序」。
