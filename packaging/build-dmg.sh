@@ -22,7 +22,7 @@ echo "Staging in $work"
 cd "$work"
 mkdir -p art/PerchOwl.iconset
 xcrun swiftc -target "$(uname -m)-apple-macos14.0" -module-cache-path "$work/art-modules" \
-    "$root/Status.swift" "$root/Owl.swift" "$root/Perch.swift" \
+    "$root/AppLanguage.swift" "$root/Status.swift" "$root/Owl.swift" "$root/Perch.swift" \
     "$root/packaging/PackageArt.swift" -o render
 ./render
 iconutil -c icns -o "$PWD/art/PerchOwl.icns" "$PWD/art/PerchOwl.iconset"

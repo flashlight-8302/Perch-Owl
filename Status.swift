@@ -7,7 +7,7 @@ struct Status: Equatable {
     let title: String
     let detail: String
     var modelID: String? = nil
-    static let connecting = Status(mode: .offline, title: "正在连接", detail: "读取本机服务状态")
+    static var connecting: Status { Status(mode: .offline, title: ui("正在连接"), detail: ui("读取本机服务状态")) }
 }
 
 struct QueueInfo: Decodable {
@@ -71,8 +71,8 @@ struct SourceStore {
                   let data = try? handle.read(upToCount: 131072),
                   let entry = recentEntry(in: String(decoding: data, as: UTF8.self), now: now) else { continue }
             let project = field("SELECT COALESCE(NULLIF(project,''),cwd) FROM sdk_sessions WHERE id=?", id: entry.session)
-            let kind = entry.isSummary ? "摘要" : "观察"
-            return "最近入队 · " + kind + " · " + (project ?? "会话") + " #" + String(entry.session)
+            let kind = entry.isSummary ? ui("摘要") : ui("观察")
+            return ui("最近入队 · ") + kind + " · " + (project ?? ui("会话")) + " #" + String(entry.session)
         }
         return nil
     }
@@ -163,18 +163,18 @@ final class Monitor {
             let p = port
             let settings = try await get("settings", port: p, as: Settings.self)
             if settings.CLAUDE_MEM_OBSERVER_ENABLED == "false" {
-                return Status(mode: .off, title: "自动摘要已关闭", detail: "没有新的摘要任务")
+                return Status(mode: .off, title: ui("自动摘要已关闭"), detail: ui("没有新的摘要任务"))
             }
             let q = try await get("processing-status", port: p, as: QueueInfo.self)
             let sources = SourceStore(root: root)
             if q.isProcessing || q.queueDepth > 0 {
                 let waiting = (q.parkedSessions ?? 0) > 0
-                return Status(mode: .busy, title: waiting ? "有任务等待处理" : "摘要队列 · \(q.queueDepth) 项",
-                              detail: sources.latest(Date()) ?? "等待项目来源信息")
+                return Status(mode: .busy, title: waiting ? ui("有任务等待处理") : localized("摘要队列 · \(q.queueDepth) 项", "Queued: \(q.queueDepth)"),
+                              detail: sources.latest(Date()) ?? ui("等待项目来源信息"))
             }
-            return Status(mode: .idle, title: "等待摘要任务", detail: sources.saved().map { "最近保存 · " + $0 } ?? "还没有已保存的摘要")
+            return Status(mode: .idle, title: ui("等待摘要任务"), detail: sources.saved().map { ui("最近保存 · ") + $0 } ?? ui("还没有已保存的摘要"))
         } catch {
-            return Status(mode: .offline, title: "服务未连接", detail: "稍后自动重试")
+            return Status(mode: .offline, title: ui("服务未连接"), detail: ui("稍后自动重试"))
         }
     }
 }

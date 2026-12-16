@@ -6,9 +6,9 @@ enum BackupPhase: Equatable {
     var canStart: Bool { self != .running && self != .success }
     var buttonTitle: String {
         switch self {
-        case .running: return "备份中…"
-        case .success: return "备份成功"
-        default: return "立即备份"
+        case .running: return ui("备份中…")
+        case .success: return ui("备份成功")
+        default: return ui("立即备份")
         }
     }
 }
@@ -22,17 +22,17 @@ struct BackupCaption {
             let date = Date(timeIntervalSince1970:stamp/1000)
             let calendar = Calendar.current
             let format = DateFormatter()
-            format.locale = Locale(identifier:"zh_CN")
-            if calendar.isDateInToday(date) { format.dateFormat = "今天 HH:mm:ss" }
-            else if calendar.isDateInYesterday(date) { format.dateFormat = "昨天 HH:mm:ss" }
+            format.locale = LanguageSettings.shared.locale
+            if calendar.isDateInToday(date) { format.dateFormat = ui("今天 HH:mm:ss") }
+            else if calendar.isDateInYesterday(date) { format.dateFormat = ui("昨天 HH:mm:ss") }
             else { format.dateFormat = "yyyy-MM-dd HH:mm:ss" }
-            title = (phase == .success ? "本次备份  " : "最近备份  ") + format.string(from:date)
+            title = (phase == .success ? ui("本次备份  ") : ui("最近备份  ")) + format.string(from:date)
         } else if phase == .success {
-            title = "已生成本地备份"
+            title = ui("已生成本地备份")
         } else if let status {
-            title = status.configured ? "尚无备份" : "本地备份未启用"
+            title = status.configured ? ui("尚无备份") : ui("本地备份未启用")
         } else {
-            title = "无法读取本地备份状态"
+            title = ui("无法读取本地备份状态")
         }
 
         if case let .issue(message) = phase {
@@ -40,16 +40,16 @@ struct BackupCaption {
             detail = message
         } else if phase == .ready, let error = status?.lastError, !error.isEmpty {
             warning = true
-            detail = "上次备份失败"
+            detail = ui("上次备份失败")
         } else {
             warning = false
             var info = [String]()
-            if let count = status?.snapshotCount { info.append("本机保留 \(count) 份") }
+            if let count = status?.snapshotCount { info.append(localized("本机保留 \(count) 份", "Local copies: \(count)")) }
             if let bytes = status?.lastSnapshotBytes, bytes > 0 {
                 let size = ByteCountFormatter.string(fromByteCount:bytes, countStyle:.file)
-                info.append("最新 " + size)
+                info.append(ui("最新 ") + size)
             }
-            detail = info.isEmpty ? "Claude-Mem 本地数据库" : info.joined(separator:" · ")
+            detail = info.isEmpty ? ui("Claude-Mem 本地数据库") : info.joined(separator:" · ")
         }
     }
 }
@@ -120,7 +120,7 @@ struct BackupRow: View {
             .accessibilityIdentifier("backup-now")
             .accessibilityLabel(phase.buttonTitle)
             .accessibilityValue(caption.title)
-            .help(success ? caption.title : "将 Claude-Mem 数据库备份到本机")
+            .help(success ? caption.title : ui("将 Claude-Mem 数据库备份到本机"))
         }
         .animation(reduced ? nil : .easeInOut(duration:0.18),value:phase)
     }

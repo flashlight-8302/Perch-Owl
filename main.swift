@@ -210,7 +210,11 @@ final class Companion: NSObject, NSApplicationDelegate, NSWindowDelegate {
     var tuckJob: DispatchWorkItem?
     var runner: Task<Void,Never>?
     func applicationDidFinishLaunching(_ note: Notification) {
-        panel.title = "Perch Owl 桌面伙伴"
+        NotificationCenter.default.addObserver(self,selector:#selector(languageChanged),
+            name:LanguageSettings.changed,object:nil)
+        NotificationCenter.default.addObserver(self,selector:#selector(systemLocaleChanged),
+            name:NSLocale.currentLocaleDidChangeNotification,object:nil)
+        panel.title = ui("Perch Owl 桌面伙伴")
         panel.identifier = NSUserInterfaceItemIdentifier("PerchOwl")
         panel.isOpaque = false; panel.backgroundColor = .clear; panel.hasShadow = true
         panel.level = .floating; panel.hidesOnDeactivate = false
@@ -222,7 +226,7 @@ final class Companion: NSObject, NSApplicationDelegate, NSWindowDelegate {
         restorePosition()
         panel.orderFrontRegardless()
         item = NSStatusBar.system.statusItem(withLength: NSStatusItem.squareLength)
-        item.button?.image = NSImage(systemSymbolName: "eyes", accessibilityDescription: "Perch Owl 桌面伙伴")
+        item.button?.image = NSImage(systemSymbolName: "eyes", accessibilityDescription: ui("Perch Owl 桌面伙伴"))
         item.menu = makeMenu()
         model.lab.start()
         scheduleTuck()
@@ -243,7 +247,7 @@ final class Companion: NSObject, NSApplicationDelegate, NSWindowDelegate {
                     let input = provider.enabled ? try provider.input(secret: KeyStore.read(provider.credential)) : nil
                     _ = try await Sessions.run(["cycle",String(monitor.port)],input:input)
                 } catch {
-                    choices.message = "摘要服务不可用，请检查设置。"
+                    choices.message = ui("摘要服务不可用，请检查设置。")
                 }
                 try? await Task.sleep(nanoseconds:5_000_000_000)
             }
@@ -259,16 +263,16 @@ final class Companion: NSObject, NSApplicationDelegate, NSWindowDelegate {
                     if let active=rows.first(where:{ $0.phase.hasSuffix(" 正在总结") || $0.phase=="正在保存" }) {
                         let saving = active.phase == "正在保存"
                         let id = saving ? nil : String(active.phase.dropLast(" 正在总结".count))
-                        state=Status(mode:.busy,title:saving ? active.phase : "正在总结",detail:active.title,modelID:id)
+                        state=Status(mode:.busy,title:saving ? serviceText(active.phase) : ui("正在总结"),detail:active.title,modelID:id)
                     } else if let blocked=rows.first(where:{ !$0.phase.isEmpty }) {
                         state=Status(mode:.offline,title:blocked.phase,detail:blocked.title)
                     } else if let last, let usage = last.usage {
-                        state=Status(mode:.idle,title:"上次 " + tokenText(usage.total),detail:last.title,modelID:usage.model)
+                        state=Status(mode:.idle,title:ui("上次 ") + tokenText(usage.total),detail:last.title,modelID:usage.model)
                     } else {
-                        state=Status(mode:.idle,title:"已选 "+String(rows.count)+" 个会话",detail:last.map { "最近保存 · "+$0.title } ?? "等待新答复 · "+first.title)
+                        state=Status(mode:.idle,title:localized("已选 \(rows.count) 个会话","Selected: \(rows.count)"),detail:last.map { ui("最近保存 · ")+$0.title } ?? ui("等待新答复 · ")+first.title)
                     }
                 } else if !selected.isEmpty {
-                    state=Status(mode:.idle,title:"已选会话均已归档",detail:"取消归档后自动恢复摘要")
+                    state=Status(mode:.idle,title:ui("已选会话均已归档"),detail:ui("取消归档后自动恢复摘要"))
                 }
                 if picker.isVisible && !choices.showExperiments {
                     await choices.refresh()
@@ -276,20 +280,29 @@ final class Companion: NSObject, NSApplicationDelegate, NSWindowDelegate {
                 }
                 if state != model.state { model.state = state }
                 let title = (state.modelID.map { $0 + " · " } ?? "") + state.title
-                let labInfo = model.lab.report.map { [$0.primary, $0.attention?.note].compactMap { $0 } } ?? []
-                view.toolTip = (labInfo + [title, state.detail, "单击摸摸它 · 双击管理会话 · 拖到屏幕边缘收起"]).joined(separator: "\n")
+                let labInfo = model.lab.report.map { [$0.primary, $0.attention.map { serviceText($0.note) }].compactMap { $0 } } ?? []
+                view.toolTip = (labInfo + [title, state.detail, ui("单击摸摸它 · 双击管理会话 · 拖到屏幕边缘收起")]).joined(separator: "\n")
                 item.button?.toolTip = title + " · " + state.detail
                 try? await Task.sleep(nanoseconds: 4_000_000_000)
             }
         }
     }
+    @objc private func systemLocaleChanged() {
+        LanguageSettings.shared.systemDidChange()
+    }
+    @objc private func languageChanged() {
+        item.menu = makeMenu()
+        panel.title = ui("Perch Owl 桌面伙伴")
+        picker.title = ui("Perch Owl 会话与设置")
+        item.button?.image?.accessibilityDescription = panel.title
+    }
     func makeMenu() -> NSMenu {
         let menu = NSMenu()
-        for (name, action) in [("显示／隐藏小窗",#selector(toggle)),("移到顶部倒挂",#selector(hangAtTop)),("移回右下角",#selector(reset)),("选择摘要会话",#selector(showPicker)),("设置…",#selector(showSettings)),("退出桌面伙伴",#selector(quit))] {
+        for (name, action) in [(ui("显示／隐藏小窗"),#selector(toggle)),(ui("移到顶部倒挂"),#selector(hangAtTop)),(ui("移回右下角"),#selector(reset)),(ui("选择摘要会话"),#selector(showPicker)),(ui("设置…"),#selector(showSettings)),(ui("退出桌面伙伴"),#selector(quit))] {
             let entry = menu.addItem(withTitle: name, action: action, keyEquivalent: "")
             entry.target = self
         }
-        let experiments = NSMenuItem(title:"隔夜实验助手…",action:#selector(showExperiments),keyEquivalent:"")
+        let experiments = NSMenuItem(title:ui("隔夜实验助手…"),action:#selector(showExperiments),keyEquivalent:"")
         experiments.target = self
         menu.insertItem(experiments,at:1)
         return menu

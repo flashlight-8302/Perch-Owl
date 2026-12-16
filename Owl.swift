@@ -55,7 +55,7 @@ struct Owl: View {
             try? await Task.sleep(for:.milliseconds(1500))
             if !Task.isCancelled { animated = false }
         }
-        .accessibilityLabel(edge == "top" ? "倒挂的猫头鹰" : "猫头鹰")
+        .accessibilityLabel(edge == "top" ? ui("倒挂的猫头鹰") : ui("猫头鹰"))
     }
 }
 

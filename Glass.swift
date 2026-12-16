@@ -72,9 +72,9 @@ struct GlassOptions: DynamicProperty {
     }
 
     var summary:String {
-        if !enabled { return "已关闭" }
-        if material == .plain { return "普通外观" }
-        return (buttonsOnly ? "仅按钮" : "全界面") + " · " + (clear ? "通透" : "标准")
+        if !enabled { return ui("已关闭") }
+        if material == .plain { return ui("普通外观") }
+        return (buttonsOnly ? ui("仅按钮") : ui("全界面")) + " · " + (clear ? ui("通透") : ui("标准"))
     }
 
     func restore() {
@@ -334,8 +334,8 @@ struct ManageButton: View {
         .animation(.easeOut(duration:0.15),value:hovered)
         .animation(.easeInOut(duration:0.16),value:opened)
         .accessibilityIdentifier("session-manager")
-        .accessibilityLabel(opened ? "关闭会话面板" : "打开会话面板")
-        .help(opened ? "关闭会话面板" : "打开会话面板")
+        .accessibilityLabel(opened ? ui("关闭会话面板") : ui("打开会话面板"))
+        .help(opened ? ui("关闭会话面板") : ui("打开会话面板"))
     }
 }
 
@@ -380,7 +380,7 @@ struct SessionSearch: View {
             HStack(spacing:8) {
                 HStack(spacing:6) {
                     Image(systemName:"magnifyingglass").foregroundStyle(.secondary)
-                    TextField("搜索项目或会话",text:$text).textFieldStyle(.plain).focused($focused)
+                    TextField(ui("搜索项目或会话"),text:$text).textFieldStyle(.plain).focused($focused)
                 }
                 .padding(.horizontal,11).frame(height:34)
                 .contentShape(Capsule())
@@ -394,7 +394,7 @@ struct SessionSearch: View {
                         Image(systemName:"xmark").font(.system(size:11,weight:.bold))
                             .frame(width:34,height:34).contentShape(Circle())
                             .searchGlass("clear",in:glass)
-                    }.buttonStyle(PressFeedback()).accessibilityLabel("清除搜索").help("清除搜索")
+                    }.buttonStyle(PressFeedback()).accessibilityLabel(ui("清除搜索")).help(ui("清除搜索"))
                 }
             }
         }.animation(motion,value:text.isEmpty)

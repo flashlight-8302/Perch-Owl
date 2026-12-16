@@ -28,7 +28,7 @@ struct APIProfile: Codable, Equatable {
 
     func input(secret: String = "") throws -> Data {
         guard var data = try JSONSerialization.jsonObject(with: JSONEncoder().encode(self)) as? [String:Any] else {
-            throw SessionFailure(error: "无法读取接口配置")
+            throw SessionFailure(error: ui("无法读取接口配置"))
         }
         data["key"] = secret
         return try JSONSerialization.data(withJSONObject: data)
@@ -48,7 +48,7 @@ enum KeyStore {
         item[kSecValueData as String] = Data(key.utf8)
         item[kSecAttrLabel as String] = "Perch Owl · API Key"
         guard SecItemAdd(item as CFDictionary, nil) == errSecSuccess else {
-            throw SessionFailure(error: "无法写入钥匙串，请检查访问权限")
+            throw SessionFailure(error: ui("无法写入钥匙串，请检查访问权限"))
         }
         return id
     }
@@ -60,7 +60,7 @@ enum KeyStore {
         var result: CFTypeRef?
         guard SecItemCopyMatching(item as CFDictionary, &result) == errSecSuccess,
               let data = result as? Data, let key = String(data: data, encoding: .utf8) else {
-            throw SessionFailure(error: "无法读取钥匙串，请重新填写 API Key")
+            throw SessionFailure(error: ui("无法读取钥匙串，请重新填写 API Key"))
         }
         return key
     }
@@ -122,75 +122,91 @@ struct PreferencesView: View {
         VStack(alignment: .leading, spacing: 14) {
             GlassGroup {
                 HStack {
-                    Button(action:close) { Label("会话",systemImage:"chevron.left") }
+                    Button(action:close) { Label(ui("会话"),systemImage:"chevron.left") }
                         .glassAction().disabled(busy)
                     Spacer()
-                    Text("设置").font(.headline)
+                    Text(ui("设置")).font(.headline)
                     Spacer()
-                    Button("保存") { perform(.save) }.glassAction(prominent:true).disabled(busy)
+                    Button(ui("保存")) { perform(.save) }.glassAction(prominent:true).disabled(busy)
                 }.controlSize(.large)
             }
             ScrollView {
             VStack(alignment:.leading, spacing:14) {
             VStack(spacing: 8) {
+                HStack {
+                    Label(localized("语言", "Language"),systemImage:"globe").fontWeight(.semibold)
+                    Spacer()
+                    Picker(localized("语言", "Language"), selection:Binding(
+                        get:{ LanguageSettings.shared.selection },
+                        set:{ choice in
+                            LanguageSettings.shared.selection = choice
+                            note = ""
+                            choices.message = ""
+                        })) {
+                        ForEach(AppLanguage.allCases,id:\.self) { language in
+                            Text(language.label).tag(language)
+                        }
+                    }.pickerStyle(.segmented).labelsHidden().frame(width:248)
+                }
+                Divider()
                 GlassSettingsLink { detail = .glass }
                 Divider()
                 DockingLink(mascot:mascot) { detail = .docking }
                 Divider().padding(.vertical,3)
                 HStack {
                     Owl(mode: .idle,reaction:mascot.reaction).frame(width: 34, height: 34)
-                    Text("猫头鹰大小").fontWeight(.medium)
+                    Text(ui("猫头鹰大小")).fontWeight(.medium)
                     Spacer()
                     Text(sizeBinding.wrappedValue, format: .percent.precision(.fractionLength(0))).monospacedDigit()
-                    Button("还原") { sizeBinding.wrappedValue = 1 }.glassAction().controlSize(.small)
+                    Button(ui("还原")) { sizeBinding.wrappedValue = 1 }.glassAction().controlSize(.small)
                 }
                 Slider(value: sizeBinding, in: 0.75...1.75, step: 0.05)
-                    .accessibilityLabel("猫头鹰大小")
+                    .accessibilityLabel(ui("猫头鹰大小"))
                 HStack {
-                    Text("猫头鹰动效").fontWeight(.medium)
+                    Text(ui("猫头鹰动效")).fontWeight(.medium)
                     Spacer()
-                    Picker("猫头鹰动效",selection:Binding(
+                    Picker(ui("猫头鹰动效"),selection:Binding(
                         get: { OwlMotion.preference(motion,reduced:reduceMotion) },
                         set: { choice in
                             motion = choice.rawValue
                             mascot.reaction = Reaction(.pet)
                         })) {
-                        ForEach(OwlMotion.allCases,id:\.self) { choice in Text(choice.rawValue).tag(choice) }
-                    }.labelsHidden().pickerStyle(.segmented).frame(width:215)
+                        ForEach(OwlMotion.allCases,id:\.self) { choice in Text(ui(choice.rawValue)).tag(choice) }
+                    }.labelsHidden().pickerStyle(.segmented).frame(width:228)
                 }
             }.padding(12).background(Theme.surface, in: RoundedRectangle(cornerRadius: 15))
             VStack(alignment:.leading,spacing:9) {
                 HStack {
-                    Label("默认摘要档位",systemImage:"text.alignleft").fontWeight(.semibold)
+                    Label(ui("默认摘要档位"),systemImage:"text.alignleft").fontWeight(.semibold)
                     Spacer()
-                    Picker("默认摘要档位",selection:Binding(
+                    Picker(ui("默认摘要档位"),selection:Binding(
                         get:{ summaryDetail },set:{ selectedDetail = $0 })) {
                         ForEach(SummaryDetail.allCases,id:\.self) { level in
                             Text(level.title).tag(level)
                         }
                     }
-                    .pickerStyle(.segmented).labelsHidden().frame(width:215)
+                    .pickerStyle(.segmented).labelsHidden().frame(width:228)
                     .accessibilityIdentifier("summary-detail")
                 }
                 Text(summaryDetail.hint)
                     .font(.callout).foregroundStyle(.secondary).fixedSize(horizontal:false,vertical:true)
-                Text("仅处理当前答复。会话档位优先于项目档位。")
+                Text(ui("仅处理当前答复。会话档位优先于项目档位。"))
                     .font(.caption).foregroundStyle(.secondary)
             }
             .padding(14).background(Theme.surface,in:RoundedRectangle(cornerRadius:15))
             .disabled(busy)
             .animation(reduceMotion ? nil : .easeInOut(duration:0.18), value:summaryDetail)
             VStack(alignment: .leading, spacing: 10) {
-                Picker("摘要服务", selection: $profile.enabled) {
-                    Text("Codex 账户").tag(false)
-                    Text("自定义 API").tag(true)
+                Picker(ui("摘要服务"), selection: $profile.enabled) {
+                    Text(ui("Codex 账户")).tag(false)
+                    Text(ui("自定义 API")).tag(true)
                 }.pickerStyle(.segmented).labelsHidden().frame(maxWidth:.infinity)
                  .onChange(of:profile.enabled) { _,custom in
                      note = ""
                      if !custom && codexModels.isEmpty { Task { await loadCodexModels() } }
                  }
                 if profile.enabled {
-                    Text("API 地址").fontWeight(.medium)
+                    Text(ui("API 地址")).fontWeight(.medium)
                     TextField("https://example.com/v1", text: Binding(
                         get: { profile.address },
                         set: { address in
@@ -201,31 +217,31 @@ struct PreferencesView: View {
                                 note = ""
                             }
                         }
-                    )).accessibilityLabel("API 地址")
+                    )).accessibilityLabel(ui("API 地址"))
                     HStack {
                         Text("API Key").fontWeight(.medium)
                         Spacer()
                         if canReuse {
-                            Button("移除密钥") { useStoredKey = false; key = ""; note = "保存后移除密钥" }
+                            Button(ui("移除密钥")) { useStoredKey = false; key = ""; note = ui("保存后移除密钥") }
                                 .glassAction().controlSize(.small)
                         }
                     }
-                    SecureField(canReuse ? "已保存在钥匙串，留空沿用" : "无需密钥时可留空", text: $key)
+                    SecureField(canReuse ? ui("已保存在钥匙串，留空沿用") : ui("无需密钥时可留空"), text: $key)
                         .accessibilityLabel("API Key").onChange(of: key) { _,_ in note = "" }
                     HStack {
-                        Text("默认模型").fontWeight(.medium)
+                        Text(ui("默认模型")).fontWeight(.medium)
                         Spacer()
                         GlassGroup {
                             HStack(spacing:8) {
-                                Button("获取模型") { perform(.fetch) }.glassAction()
-                                Button("测试模型") { perform(.test) }.glassAction().disabled(profile.model.isEmpty)
+                                Button(ui("获取模型")) { perform(.fetch) }.glassAction()
+                                Button(ui("测试模型")) { perform(.test) }.glassAction().disabled(profile.model.isEmpty)
                             }
                         }
                     }
                     HStack {
-                        TextField("输入模型 ID 或从列表选择",text: $profile.model).accessibilityLabel("自定义默认模型")
+                        TextField(ui("输入模型 ID 或从列表选择"),text: $profile.model).accessibilityLabel(ui("自定义默认模型"))
                         if !profile.models.isEmpty {
-                            Menu("选择模型") {
+                            Menu(ui("选择模型")) {
                                 ForEach(profile.models, id: \.self) { id in
                                     Button {
                                         profile.model = id
@@ -238,24 +254,24 @@ struct PreferencesView: View {
                             }.glassAction().fixedSize()
                         }
                     }
-                    Text("兼容 OpenAI 的 Chat Completions 接口。测试会发送一次简短请求。")
+                    Text(ui("兼容 OpenAI 的 Chat Completions 接口。测试会发送一次简短请求。"))
                         .font(.caption).foregroundStyle(.primary.opacity(0.80)).fixedSize(horizontal:false,vertical:true)
                 } else if codexModels.isEmpty {
                     HStack {
-                        Text("默认模型")
+                        Text(ui("默认模型"))
                         Spacer()
-                        Text(failed ? "暂时不可用" : "正在加载…").foregroundStyle(.secondary)
+                        Text(failed ? ui("暂时不可用") : ui("正在加载…")).foregroundStyle(.secondary)
                     }
                 } else {
                     DefaultModelPicker(models:codexModels,selection:$codexModel)
-                    Text("使用本机 Codex 账户。会话模型优先于项目模型。未单独选择时使用默认模型。")
+                    Text(ui("使用本机 Codex 账户。会话模型优先于项目模型。未单独选择时使用默认模型。"))
                         .font(.callout).foregroundStyle(.secondary).fixedSize(horizontal:false,vertical:true)
                 }
             }.frame(maxWidth:.infinity,alignment:.leading).disabled(busy).textFieldStyle(.roundedBorder)
              .padding(14).background(Theme.surface,in:RoundedRectangle(cornerRadius:15))
              .animation(.easeInOut(duration:0.18),value:profile.enabled)
             if busy {
-                HStack { ProgressView().controlSize(.small); Text("正在处理…") }
+                HStack { ProgressView().controlSize(.small); Text(ui("正在处理…")) }
             } else if !note.isEmpty {
                 Text(note).font(.callout).foregroundStyle(failed ? Color.red : Theme.accent)
                     .fixedSize(horizontal:false,vertical:true)
@@ -263,7 +279,7 @@ struct PreferencesView: View {
             }.frame(maxWidth:.infinity,alignment:.leading)
              .animation(.easeInOut(duration:0.16),value:busy)
             }
-            Text("当前有 \(choices.rows.filter(\.active).count) 个会话启用摘要。归档期间暂停生成。")
+            Text(localized("当前有 \(choices.rows.filter(\.active).count) 个会话启用摘要。归档期间暂停生成。", "Active chats: \(choices.rows.filter(\.active).count). Archiving pauses summaries."))
                 .font(.caption).foregroundStyle(.primary.opacity(0.80)).fixedSize(horizontal:false,vertical:true)
         }
         .task {
@@ -283,7 +299,7 @@ struct PreferencesView: View {
             let original = try JSONDecoder().decode(PanelData.self, from: await Sessions.run(["panel"]))
             codexModels = original.models
             codexModel = original.prefs["default"] ?? original.defaultModel
-        } catch { failed = true; note = "无法加载 Codex 模型" }
+        } catch { failed = true; note = ui("无法加载 Codex 模型") }
     }
 
     enum Action { case fetch, test, save }
@@ -303,27 +319,27 @@ struct PreferencesView: View {
                 if action == .save && changedDetail && next == choices.provider && sameModel && sameKey {
                     // A detail-only edit must not read or rotate an API credential.
                     try await choices.saveDetail(summaryDetail,scope:"default")
-                    choices.message = "默认档位已设为" + summaryDetail.title + "。下次生成时生效。"
+                    choices.message = ui("默认档位已设为") + summaryDetail.title + ui("。下次生成时生效。")
                     close()
                     return
                 }
                 if next.enabled {
                     next.address = next.address.trimmingCharacters(in:.whitespacesAndNewlines)
                     next.model = next.model.trimmingCharacters(in:.whitespacesAndNewlines)
-                    guard !next.address.isEmpty else { throw SessionFailure(error:"请填写 API 地址") }
-                    if action != .fetch && next.model.isEmpty { throw SessionFailure(error:"请先选择或填写模型") }
+                    guard !next.address.isEmpty else { throw SessionFailure(error:ui("请填写 API 地址")) }
+                    if action != .fetch && next.model.isEmpty { throw SessionFailure(error:ui("请先选择或填写模型")) }
                     let secret = key.isEmpty && canReuse && action != .save ? try KeyStore.read(profile.credential) : key
                     if action == .fetch {
                         let data = try await Sessions.run(["api-models"], input: next.input(secret:secret))
                         let ids = try JSONDecoder().decode([String].self, from:data)
                         profile.models = ids
                         if !ids.contains(profile.model) { profile.model = ids.first ?? "" }
-                        note = "已获取 \(ids.count) 个模型，可选择后测试"
+                        note = localized("已获取 \(ids.count) 个模型，可选择后测试", "Found \(ids.count) models. Select one to test.")
                         return
                     }
                     if action == .test {
                         _ = try await Sessions.run(["api-test"], input: next.input(secret:secret))
-                        note = "模型已返回测试答复"
+                        note = ui("模型已返回测试答复")
                         return
                     }
                     _ = try await Sessions.run(["api-validate"], input: next.input())
@@ -351,7 +367,7 @@ struct PreferencesView: View {
                 } else {
                     await choices.refresh()
                 }
-                choices.message = "设置已保存"
+                choices.message = ui("设置已保存")
                 close()
             } catch {
                 failed = true

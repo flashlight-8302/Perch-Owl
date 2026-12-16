@@ -7,11 +7,11 @@ extension ChatChoice {
         guard last > 0 else { return "" }
         let date = Date(timeIntervalSince1970:last)
         let format = DateFormatter()
-        format.locale = Locale(identifier:"zh_CN")
+        format.locale = LanguageSettings.shared.locale
         let calendar = Calendar.current
-        if calendar.isDateInToday(date) { format.dateFormat = "今天 HH:mm" }
-        else if calendar.isDateInYesterday(date) { format.dateFormat = "昨天 HH:mm" }
-        else { format.dateFormat = calendar.isDate(date,equalTo:Date(),toGranularity:.year) ? "M月d日 HH:mm" : "yyyy年M月d日 HH:mm" }
+        if calendar.isDateInToday(date) { format.dateFormat = ui("今天 HH:mm") }
+        else if calendar.isDateInYesterday(date) { format.dateFormat = ui("昨天 HH:mm") }
+        else { format.dateFormat = calendar.isDate(date,equalTo:Date(),toGranularity:.year) ? ui("M月d日 HH:mm") : ui("yyyy年M月d日 HH:mm") }
         return format.string(from:date)
     }
 }
@@ -51,7 +51,7 @@ private struct SummaryPoints: View {
 
 private struct CopySummary: View {
     let text:String
-    var label = "复制"
+    var label = ui("复制")
     @State private var copied = false
     var body: some View {
         Button {
@@ -59,11 +59,11 @@ private struct CopySummary: View {
             board.clearContents()
             copied = board.setString(text,forType:.string)
         } label: {
-            Label(copied ? "已复制" : label,systemImage:copied ? "checkmark" : "doc.on.doc")
+            Label(copied ? ui("已复制") : label,systemImage:copied ? "checkmark" : "doc.on.doc")
                 .padding(.horizontal,10).frame(height:28).contentShape(Capsule())
                 .controlGlass(in:Capsule())
         }.buttonStyle(PressFeedback()).foregroundStyle(Theme.accent)
-         .help(label == "复制" ? "复制完整摘要" : label).disabled(copied)
+         .help(label == ui("复制") ? ui("复制完整摘要") : label).disabled(copied)
          .task(id:copied) {
             guard copied else { return }
             try? await Task.sleep(for:.seconds(1.6))
@@ -77,7 +77,7 @@ private struct SummarySource: View {
     var body: some View {
         HStack(spacing:5) {
             Image(systemName:row.project.isEmpty ? "bubble.left" : "folder")
-            Text(row.project.isEmpty ? "独立会话" : row.project).lineLimit(1)
+            Text(row.project.isEmpty ? ui("独立会话") : row.project).lineLimit(1)
             Spacer(minLength:4)
             Text(row.savedAt).monospacedDigit().fixedSize()
         }.font(.system(size:11)).foregroundStyle(.secondary)
@@ -106,16 +106,16 @@ struct SummaryCard: View {
                 HStack {
                     Button(action:read) {
                         HStack(spacing:5) {
-                            Text("阅读全文")
+                            Text(ui("阅读全文"))
                             Image(systemName:"chevron.right").font(.caption2.bold())
                         }.padding(.horizontal,10).frame(height:28).contentShape(Capsule())
                          .controlGlass(in:Capsule(),tint:Theme.mint.opacity(0.15))
                     }.buttonStyle(PressFeedback()).foregroundStyle(Theme.accent)
                     if lines.count > 2 {
-                        Text(lines.dropFirst(2).contains(where:\.pending) ? "还有待办" : "另有 \(lines.count-2) 条")
+                        Text(lines.dropFirst(2).contains(where:\.pending) ? ui("还有待办") : localized("另有 \(lines.count-2) 条", "\(lines.count-2) more"))
                             .font(.caption).foregroundStyle(.secondary)
                     } else if digest.shortened {
-                        Text("含详细记录").font(.caption).foregroundStyle(.secondary)
+                        Text(ui("含详细记录")).font(.caption).foregroundStyle(.secondary)
                     }
                     Spacer()
                     CopySummary(text:row.saved).id(row.saved)
@@ -140,10 +140,10 @@ struct RecentSummaries: View {
             let current = available[index]
             VStack(alignment:.leading,spacing:5) {
                 HStack(spacing:6) {
-                    FoldButton(title:"最近摘要",open:open,toggle:toggle) {
+                    FoldButton(title:ui("最近摘要"),open:open,toggle:toggle) {
                         Image(systemName:"sparkles")
                             .symbolEffect(.bounce,options:.nonRepeating,value:reduced ? 0 : current.last)
-                        Text("最近摘要").font(.system(size:12,weight:.bold))
+                        Text(ui("最近摘要")).font(.system(size:12,weight:.bold))
                         if !open {
                             Text(String(available.count)).font(.caption.monospacedDigit())
                         }
@@ -151,11 +151,11 @@ struct RecentSummaries: View {
                     if open && available.count > 1 {
                         GlassGroup {
                             HStack(spacing:7) {
-                                arrow("chevron.left","上一条摘要",index > 0) {
+                                arrow("chevron.left",ui("上一条摘要"),index > 0) {
                                     selected = index == 1 ? nil : available[index-1].id
                                 }
                                 Text("\(index+1) / \(available.count)").font(.caption.monospacedDigit())
-                                arrow("chevron.right","下一条摘要",index+1 < available.count) {
+                                arrow("chevron.right",ui("下一条摘要"),index+1 < available.count) {
                                     selected = available[index+1].id
                                 }
                             }
@@ -197,14 +197,14 @@ struct SummaryReader: View {
         VStack(alignment:.leading,spacing:14) {
             GlassGroup {
                 HStack {
-                    Button(action:close) { Label("返回",systemImage:"chevron.left") }.glassAction()
+                    Button(action:close) { Label(ui("返回"),systemImage:"chevron.left") }.glassAction()
                     Spacer()
-                    Picker("显示方式",selection:$original) {
-                        Text("要点").tag(false)
-                        Text("原文").tag(true)
+                    Picker(ui("显示方式"),selection:$original) {
+                        Text(ui("要点")).tag(false)
+                        Text(ui("原文")).tag(true)
                     }.pickerStyle(.segmented).labelsHidden().frame(width:130)
                     Spacer()
-                    CopySummary(text:original ? row.saved : digest.copyText,label:original ? "复制原文" : "复制要点")
+                    CopySummary(text:original ? row.saved : digest.copyText,label:original ? ui("复制原文") : ui("复制要点"))
                         .id(original)
                 }.foregroundStyle(Theme.accent)
             }
@@ -216,7 +216,7 @@ struct SummaryReader: View {
                     SummaryUsageView(usage:row.usage,detailed:true)
                     Divider()
                     if original {
-                        Label("摘要原文 · \(row.saved.count) 字符",systemImage:"doc.text")
+                        Label(localized("摘要原文 · \(row.saved.count) 字符", "Full text · \(row.saved.count) characters"),systemImage:"doc.text")
                             .font(.callout.weight(.semibold)).foregroundStyle(Theme.accent)
                         Text(verbatim:row.saved).font(.system(size:15)).lineSpacing(5)
                             .fixedSize(horizontal:false,vertical:true)
@@ -224,7 +224,7 @@ struct SummaryReader: View {
                         SummaryPoints(lines:digest.points)
                         if digest.shortened {
                             Button { original = true } label: {
-                                Label("查看完整摘要",systemImage:"doc.text.magnifyingglass")
+                                Label(ui("查看完整摘要"),systemImage:"doc.text.magnifyingglass")
                             }.buttonStyle(.link).foregroundStyle(Theme.accent)
                         }
                     }

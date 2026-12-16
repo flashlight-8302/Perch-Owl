@@ -69,7 +69,7 @@ final class PickerPanel: NSPanel {
     init(root: PickerView) {
         super.init(contentRect:NSRect(x:0,y:0,width:442,height:590),
                    styleMask:[.borderless],backing:.buffered,defer:false)
-        title = "Perch Owl 会话与设置"
+        title = ui("Perch Owl 会话与设置")
         isReleasedWhenClosed = false
         isOpaque = false
         backgroundColor = .clear

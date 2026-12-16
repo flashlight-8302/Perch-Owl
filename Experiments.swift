@@ -12,21 +12,21 @@ struct ExperimentRow: Identifiable, Decodable, Equatable {
 
     var progress: String {
         guard let done else { return badge }
-        return total.map { "\(done)/\($0)" } ?? "\(done) \(unit)"
+        return total.map { "\(done)/\($0)" } ?? "\(done) \(serviceText(unit))"
     }
     var badge: String {
         switch kind {
-        case "done": return "已完成"
-        case "error": return "异常"
-        case "stale": return "更新超时"
-        case "running": return "运行中"
-        case "waiting": return "等待中"
-        case "stopped": return "已停止"
-        case "partial": return "未完成"
-        case "snapshot": return "本地快照"
-        case "preview": return "仅预演"
-        case "pending": return "待核对"
-        default: return "待核实"
+        case "done": return ui("已完成")
+        case "error": return ui("异常")
+        case "stale": return ui("更新超时")
+        case "running": return ui("运行中")
+        case "waiting": return ui("等待中")
+        case "stopped": return ui("已停止")
+        case "partial": return ui("未完成")
+        case "snapshot": return ui("本地快照")
+        case "preview": return ui("仅预演")
+        case "pending": return ui("待核对")
+        default: return ui("待核实")
         }
     }
     var urgent: Bool { ["error","stale","unknown"].contains(kind) }
@@ -67,8 +67,8 @@ struct ExperimentRow: Identifiable, Decodable, Equatable {
         }
     }
     var updatedText: String {
-        guard let updated else { return "更新时间未知" }
-        return Date(timeIntervalSince1970:updated).formatted(.dateTime.month(.twoDigits).day(.twoDigits).hour().minute().second())
+        guard let updated else { return ui("更新时间未知") }
+        return Date(timeIntervalSince1970:updated).formatted(.dateTime.locale(LanguageSettings.shared.locale).month(.twoDigits).day(.twoDigits).hour().minute().second())
     }
 }
 
@@ -76,7 +76,7 @@ struct ExperimentReport: Decodable {
     let checked: Double
     let rows: [ExperimentRow]
     var checkedText: String {
-        Date(timeIntervalSince1970:checked).formatted(.dateTime.hour().minute().second())
+        Date(timeIntervalSince1970:checked).formatted(.dateTime.locale(LanguageSettings.shared.locale).hour().minute().second())
     }
     var primary: String {
         let liveRows = rows.filter { $0.kind == "running" }
@@ -92,7 +92,7 @@ struct ExperimentReport: Decodable {
         if let live = rows.first(where:{ $0.kind == "running" }) {
             return live.title + " " + live.progress
         }
-        return rows.isEmpty ? "添加实验以开始监控" : "\(rows.count) 项记录"
+        return rows.isEmpty ? ui("添加实验以开始监控") : localized("\(rows.count) 项记录", "Runs: \(rows.count)")
     }
     var projects: [String] {
         var seen = Set<String>()
@@ -115,10 +115,10 @@ struct ExperimentReport: Decodable {
         rows.first(where:\.urgent) ?? rows.first(where:\.needsReview)
     }
     var handoff: String {
-        (["实验交接 · \(Date(timeIntervalSince1970:checked).formatted())"] + rows.map {
+        ([localized("实验交接 · \(Date(timeIntervalSince1970:checked).formatted(.dateTime.locale(LanguageSettings.shared.locale)))", "Run report · \(Date(timeIntervalSince1970:checked).formatted(.dateTime.locale(LanguageSettings.shared.locale)))")] + rows.map {
             "[\($0.project)] \($0.title) · \($0.badge)" + ($0.done == nil ? "" : " · " + $0.progress)
-            + "\n\($0.note)\n记录时间：\($0.updatedText)\n\($0.action)"
-        } + ["请先核对待确认项。未经确认不要重跑。"]).joined(separator:"\n\n")
+            + localized("\n\($0.note)\n记录时间：\($0.updatedText)\n\($0.action)", "\n\(serviceText($0.note))\nUpdated: \($0.updatedText)\n\(serviceText($0.action))")
+        } + [ui("请先核对待确认项。未经确认不要重跑。")]).joined(separator:"\n\n")
     }
 }
 
@@ -234,8 +234,8 @@ final class ExperimentMonitor: ObservableObject {
         panel.canChooseDirectories = false
         panel.allowsMultipleSelection = true
         panel.allowedContentTypes = [.json]
-        panel.prompt = "添加监控"
-        panel.message = "选择实验状态 JSON 文件。需包含 state、completed 和 total 字段。"
+        panel.prompt = ui("添加监控")
+        panel.message = ui("选择实验状态 JSON 文件。需包含 state、completed 和 total 字段。")
         guard panel.runModal() == .OK else { return }
         let known = Set((report?.rows.flatMap(\.sources) ?? []) + extra)
         let additions = panel.urls.map(\.path).filter { !known.contains($0) }
@@ -259,11 +259,11 @@ final class ExperimentMonitor: ObservableObject {
         selecting = true
         defer { selecting = false }
         let alert = NSAlert()
-        alert.messageText = "只读监控 SSH 实验"
-        alert.informativeText = "使用本机 SSH 配置，每两分钟读取一个 JSON 文件。请确认主机可信。远端需安装 Python 3。"
+        alert.messageText = ui("只读监控 SSH 实验")
+        alert.informativeText = ui("使用本机 SSH 配置，每两分钟读取一个 JSON 文件。请确认主机可信。远端需安装 Python 3。")
         let host = NSTextField(frame:NSRect(x:0,y:36,width:300,height:24))
         let path = NSTextField(frame:NSRect(x:0,y:0,width:300,height:24))
-        host.placeholderString = "SSH 主机别名"
+        host.placeholderString = ui("SSH 主机别名")
         path.placeholderString = "/path/to/status.json"
         if target.count == 2 {
             host.stringValue = target[0]
@@ -274,8 +274,8 @@ final class ExperimentMonitor: ObservableObject {
         inputs.addSubview(path)
         host.nextKeyView = path
         alert.accessoryView = inputs
-        alert.addButton(withTitle:"开启监控")
-        alert.addButton(withTitle:"取消")
+        alert.addButton(withTitle:ui("开启监控"))
+        alert.addButton(withTitle:ui("取消"))
         alert.window.initialFirstResponder = host
         while alert.runModal() == .alertFirstButtonReturn {
             let name = host.stringValue.trimmingCharacters(in:.whitespacesAndNewlines)
@@ -283,7 +283,7 @@ final class ExperimentMonitor: ObservableObject {
             guard name.range(of:#"^[a-zA-Z0-9][a-zA-Z0-9_.-]{0,127}$"#,options:.regularExpression) != nil,
                   file.range(of:#"^/[a-zA-Z0-9_./-]{1,1000}\.json$"#,options:.regularExpression) != nil,
                   !file.split(separator:"/").contains("..") else {
-                alert.informativeText = "请填写主机别名和 JSON 绝对路径。仅支持英文字母、数字、点、短横线和下划线。"
+                alert.informativeText = ui("请填写主机别名和 JSON 绝对路径。仅支持英文字母、数字、点、短横线和下划线。")
                 continue
             }
             UserDefaults.standard.set([name,file],forKey:"sshTarget")
@@ -294,10 +294,10 @@ final class ExperimentMonitor: ObservableObject {
         }
     }
     var caption: String {
-        if !enabled { return "监控已暂停" }
-        if error { return "扫描失败 · 请检查目录" }
+        if !enabled { return ui("监控已暂停") }
+        if error { return ui("扫描失败 · 请检查目录") }
         if let focus { return focus.title + " " + focus.progress }
-        return report?.primary ?? "正在核对本机结果…"
+        return report?.primary ?? ui("正在核对本机结果…")
     }
 }
 
@@ -321,7 +321,7 @@ struct ExperimentStrip<Fallback:View>: View {
         if pinned && lab.enabled && (lab.error || lab.report?.rows.isEmpty == false) {
             let issue = lab.report?.attention
             VStack(alignment:.leading,spacing:3) {
-                Label(lab.focus?.project ?? "隔夜实验 · \(lab.report?.projects.count ?? 0) 个项目",
+                Label(lab.focus?.project ?? localized("隔夜实验 · \(lab.report?.projects.count ?? 0) 个项目", "Projects · \(lab.report?.projects.count ?? 0)"),
                       systemImage:lab.focus == nil ? "moon.stars.fill" : "pin.fill")
                     .font(.system(size:10,weight:.bold)).foregroundStyle(Theme.accent)
                 Text(lab.caption).font(.system(size:13,weight:.bold)).monospacedDigit()
@@ -331,7 +331,7 @@ struct ExperimentStrip<Fallback:View>: View {
                         .foregroundStyle(issue.color).font(.system(size:11,weight:.semibold))
                         .lineLimit(1).minimumScaleFactor(0.8)
                 } else {
-                    Text(lab.error ? "无法核实" : "检查 " + (lab.report?.checkedText ?? "…"))
+                    Text(lab.error ? ui("无法核实") : ui("检查 ") + (lab.report?.checkedText ?? "…"))
                         .font(.caption).foregroundStyle(.secondary)
                 }
             }.frame(maxWidth:.infinity,alignment:.leading)
@@ -346,7 +346,7 @@ struct ExperimentLink: View {
         Button(action:open) {
             HStack(spacing:7) {
                 Image(systemName:"moon.stars.fill")
-                Text("隔夜实验").fontWeight(.semibold)
+                Text(ui("隔夜实验")).fontWeight(.semibold)
                 Spacer(minLength:0)
                 Text(lab.caption).monospacedDigit().lineLimit(1).minimumScaleFactor(0.8)
                 if let issue = lab.report?.attention {
@@ -357,7 +357,7 @@ struct ExperimentLink: View {
             .font(.callout).foregroundStyle(Theme.accent)
             .padding(.horizontal,12).frame(height:32).contentShape(Capsule())
             .controlGlass(in:Capsule(),tint:Theme.mint.opacity(0.20))
-        }.buttonStyle(PressFeedback()).help("查看各批次进度和异常")
+        }.buttonStyle(PressFeedback()).help(ui("查看各批次进度和异常"))
         .accessibilityIdentifier("overnight-experiments")
     }
 }
@@ -374,28 +374,28 @@ struct ExperimentView: View {
     var body: some View {
         VStack(alignment:.leading,spacing:11) {
             HStack {
-                Button(action:close) { Label("返回",systemImage:"chevron.left") }.glassAction()
+                Button(action:close) { Label(ui("返回"),systemImage:"chevron.left") }.glassAction()
                 Spacer()
-                Text("隔夜实验助手").font(.system(size:17,weight:.bold))
+                Text(ui("隔夜实验助手")).font(.system(size:17,weight:.bold))
                 Spacer()
                 Button {
                     Task { await lab.refresh() }
                     Task { await lab.refreshSSH() }
                 } label: {
-                    Label("刷新",systemImage:"arrow.clockwise")
+                    Label(ui("刷新"),systemImage:"arrow.clockwise")
                 }.glassAction().disabled(lab.refreshing || !lab.enabled)
             }
             HStack {
-                Toggle("实时监控",isOn:$lab.enabled)
+                Toggle(ui("实时监控"),isOn:$lab.enabled)
                 Spacer()
-                Toggle("桌面显示实验",isOn:$pinned).disabled(!lab.enabled)
+                Toggle(ui("桌面显示实验"),isOn:$pinned).disabled(!lab.enabled)
             }.toggleStyle(.switch).controlSize(.small)
             if let full = lab.report {
                 let scope = full.filtered(project,"all")
                 let report = full.filtered(project,mode)
                 HStack(spacing:8) {
                     Menu {
-                        Button("全部项目（\(full.projects.count)）") { project = ""; mode = "all" }
+                        Button(localized("全部项目（\(full.projects.count)）", "All projects (\(full.projects.count))")) { project = ""; mode = "all" }
                         Divider()
                         ForEach(full.projects,id:\.self) { name in
                             Button {
@@ -407,21 +407,21 @@ struct ExperimentView: View {
                             }
                         }
                     } label: {
-                        Text(project.isEmpty ? "全部项目 · \(full.projects.count)" : project).lineLimit(1)
+                        Text(project.isEmpty ? localized("全部项目 · \(full.projects.count)", "All · \(full.projects.count)") : project).lineLimit(1)
                     }.menuStyle(.borderlessButton).frame(width:112)
-                     .accessibilityLabel("筛选项目")
-                    Picker("筛选实验",selection:$mode) {
-                        Text("全部 \(scope.rows.count)").tag("all")
-                        Text("运行 \(scope.filtered("","live").rows.count)").tag("live")
-                        Text("待查 \(scope.filtered("","issues").rows.count)").tag("issues")
-                        Text("记录").tag("history")
+                     .accessibilityLabel(ui("筛选项目"))
+                    Picker(ui("筛选实验"),selection:$mode) {
+                        Text(localized("全部 \(scope.rows.count)", "All \(scope.rows.count)")).tag("all")
+                        Text(localized("运行 \(scope.filtered("","live").rows.count)", "Live \(scope.filtered("","live").rows.count)")).tag("live")
+                        Text(localized("待查 \(scope.filtered("","issues").rows.count)", "Check \(scope.filtered("","issues").rows.count)")).tag("issues")
+                        Text(ui("记录")).tag("history")
                     }.pickerStyle(.segmented).labelsHidden().controlSize(.small)
                 }
                 HStack {
                     VStack(alignment:.leading,spacing:2) {
-                        Text(lab.error ? "本机查询失败" : "本机 5 秒 · " + report.checkedText)
+                        Text(lab.error ? ui("本机查询失败") : ui("本机 5 秒 · ") + report.checkedText)
                         if lab.useSSH {
-                            Text(lab.fetchingSSH ? "正在核对 SSH…" : "SSH 2 分钟 · " + (lab.remote?.checkedText ?? "查询失败"))
+                            Text(lab.fetchingSSH ? ui("正在核对 SSH…") : ui("SSH 2 分钟 · ") + (lab.remote?.checkedText ?? ui("查询失败")))
                         }
                     }.monospacedDigit().foregroundStyle(.secondary)
                     Spacer()
@@ -429,9 +429,9 @@ struct ExperimentView: View {
                         NSPasteboard.general.clearContents()
                         copied = NSPasteboard.general.setString(report.handoff,forType:.string)
                     } label: {
-                        Label(copied ? "已复制" : "复制交接",systemImage:copied ? "checkmark" : "doc.on.doc")
+                        Label(copied ? ui("已复制") : ui("复制交接"),systemImage:copied ? "checkmark" : "doc.on.doc")
                     }.glassAction().controlSize(.small).disabled(copied || report.rows.isEmpty)
-                    .help("只复制当前筛选的实验")
+                    .help(ui("只复制当前筛选的实验"))
                     .task(id:copied) {
                         guard copied else { return }
                         try? await Task.sleep(for:.seconds(1.6))
@@ -445,13 +445,13 @@ struct ExperimentView: View {
                             if full.rows.isEmpty {
                                 VStack(spacing:12) {
                                     Image(systemName:"moon.stars.fill").font(.largeTitle).foregroundStyle(Theme.accent)
-                                    Text("先看看实验进度长什么样").font(.headline)
-                                    Text("示例数据保存在应用内，无需登录。").foregroundStyle(.secondary)
-                                    Button("载入示例") { mode = "all"; project = ""; lab.loadExample() }.glassAction()
-                                    Text("有自己的状态文件？点击下方「添加实验」。").font(.caption).foregroundStyle(.secondary)
+                                    Text(ui("先看看实验进度长什么样")).font(.headline)
+                                    Text(ui("示例数据保存在应用内，无需登录。")).foregroundStyle(.secondary)
+                                    Button(ui("载入示例")) { mode = "all"; project = ""; lab.loadExample() }.glassAction()
+                                    Text(ui("有自己的状态文件？点击下方「添加实验」。")).font(.caption).foregroundStyle(.secondary)
                                 }.frame(maxWidth:.infinity).padding(.vertical,40)
                             } else {
-                                Text("当前筛选下没有实验").foregroundStyle(.secondary).padding(.vertical,32)
+                                Text(ui("当前筛选下没有实验")).foregroundStyle(.secondary).padding(.vertical,32)
                             }
                         }
                         ForEach(report.rows) { row in card(row).id(row.id) }
@@ -469,30 +469,30 @@ struct ExperimentView: View {
                     Image(systemName:lab.error ? "exclamationmark.triangle" : "moon.zzz.fill")
                         .font(.largeTitle).foregroundStyle(Theme.accent)
                     Text(lab.caption).font(.headline)
-                    Text("暂停监控不影响实验。").font(.callout).foregroundStyle(.secondary)
+                    Text(ui("暂停监控不影响实验。")).font(.callout).foregroundStyle(.secondary)
                 }.frame(maxWidth:.infinity,maxHeight:.infinity)
             }
             Divider()
             HStack {
                 if lab.focus != nil {
-                    Button("取消置顶") { lab.focusID = "" }.buttonStyle(.link).font(.caption)
+                    Button(ui("取消置顶")) { lab.focusID = "" }.buttonStyle(.link).font(.caption)
                 } else {
-                    Text(lab.useSSH ? "本机 + SSH 只读" : "仅核对本机文件").font(.caption).foregroundStyle(.secondary)
+                    Text(lab.useSSH ? ui("本机 + SSH 只读") : ui("仅核对本机文件")).font(.caption).foregroundStyle(.secondary)
                 }
                 Spacer(minLength:4)
-                Menu("监控来源") {
-                    Button(lab.useSSH ? "编辑 SSH 来源…" : "添加 SSH 来源…") { lab.configureSSH() }
+                Menu(ui("监控来源")) {
+                    Button(lab.useSSH ? ui("编辑 SSH 来源…") : ui("添加 SSH 来源…")) { lab.configureSSH() }
                     if lab.useSSH {
-                        Button("停止并移除 SSH 来源") { lab.stopSSH() }
+                        Button(ui("停止并移除 SSH 来源")) { lab.stopSSH() }
                     }
                     if !lab.extra.isEmpty {
                         Divider()
                         ForEach(lab.extra,id:\.self) { path in
-                            Button(path == Bundle.main.url(forResource:"status",withExtension:"json")?.path ? "移除示例" : "停止监控 · " + (path as NSString).abbreviatingWithTildeInPath) { lab.stopFile(path) }
+                            Button(path == Bundle.main.url(forResource:"status",withExtension:"json")?.path ? ui("移除示例") : ui("停止监控 · ") + (path as NSString).abbreviatingWithTildeInPath) { lab.stopFile(path) }
                         }
                     }
                 }.menuStyle(.borderlessButton).fixedSize()
-                Button { lab.addFiles() } label: { Label("添加实验",systemImage:"plus") }
+                Button { lab.addFiles() } label: { Label(ui("添加实验"),systemImage:"plus") }
                     .glassAction().controlSize(.small)
             }
         }.task { await lab.refresh() }
@@ -515,8 +515,8 @@ struct ExperimentView: View {
                     Image(systemName:lab.focusID == row.id ? "pin.fill" : "pin")
                         .frame(width:24,height:18).contentShape(Rectangle())
                 }.buttonStyle(.plain).foregroundStyle(lab.focusID == row.id ? Theme.accent : Color.secondary)
-                 .help(lab.focusID == row.id ? "取消桌面置顶" : "在猫头鹰上显示此实验")
-                 .accessibilityLabel("桌面置顶 " + row.title)
+                 .help(lab.focusID == row.id ? ui("取消桌面置顶") : ui("在猫头鹰上显示此实验"))
+                 .accessibilityLabel(ui("桌面置顶 ") + row.title)
             }.font(.caption)
             Button {
                 withAnimation(reduced ? nil : .easeOut(duration:0.18)) {
@@ -528,7 +528,7 @@ struct ExperimentView: View {
                         Image(systemName:row.icon).foregroundStyle(row.color)
                         Text(row.title).font(.system(size:13,weight:.semibold)).lineLimit(1).truncationMode(.middle)
                         Spacer(minLength:2)
-                        Text(row.done == nil ? "—" : row.progress + (row.total == nil ? "" : " " + row.unit))
+                        Text(row.done == nil ? "—" : row.progress + (row.total == nil ? "" : " " + serviceText(row.unit)))
                             .fontWeight(.bold).monospacedDigit().fixedSize()
                             .contentTransition(.numericText())
                         Text(row.badge).font(.caption.weight(.medium))
@@ -547,23 +547,23 @@ struct ExperimentView: View {
                         }.frame(height:6).accessibilityHidden(true)
                          .animation(reduced ? nil : .easeOut(duration:0.24),value:done)
                     }
-                    Text(row.note).font(.callout).foregroundStyle(.secondary).fixedSize(horizontal:false,vertical:true)
+                    Text(serviceText(row.note)).font(.callout).foregroundStyle(.secondary).fixedSize(horizontal:false,vertical:true)
                 }.contentShape(Rectangle())
-            }.buttonStyle(.plain).accessibilityHint(open ? "收起依据" : "查看依据")
+            }.buttonStyle(.plain).accessibilityHint(open ? ui("收起依据") : ui("查看依据"))
             if open {
                 Divider()
                 ForEach(row.details,id:\.self) { item in
-                    Text(item).font(.callout.monospacedDigit()).fixedSize(horizontal:false,vertical:true)
+                    Text(serviceText(item)).font(.callout.monospacedDigit()).fixedSize(horizontal:false,vertical:true)
                 }
-                Text(row.action).font(.callout.weight(.medium)).foregroundStyle(Theme.accent)
+                Text(serviceText(row.action)).font(.callout.weight(.medium)).foregroundStyle(Theme.accent)
                     .fixedSize(horizontal:false,vertical:true)
                 HStack {
-                    Text("记录 " + row.updatedText).font(.caption).foregroundStyle(.secondary)
+                    Text(ui("记录 ") + row.updatedText).font(.caption).foregroundStyle(.secondary)
                     Spacer()
                     if row.sources.isEmpty {
-                        Text("SSH · 只读").font(.caption.weight(.medium))
+                        Text(ui("SSH · 只读")).font(.caption.weight(.medium))
                     } else {
-                        Menu("查看来源") {
+                        Menu(ui("查看来源")) {
                             ForEach(row.sources,id:\.self) { source in
                                 Button((source as NSString).abbreviatingWithTildeInPath) {
                                     let path = URL(fileURLWithPath:source)

@@ -24,6 +24,19 @@ SOL = "gpt-6.2-sol"
 
 
 class UsageTests(unittest.TestCase):
+    @patch.dict("os.environ", {"PERCH_OWL_LANGUAGE": "en"})
+    def test_english_summary_scope(self):
+        marker = "one-original-reply"
+        for detail in sessions.DETAIL_PROMPTS:
+            prompt = sessions.summary_prompt(marker, detail)
+            self.assertIn("English", prompt)
+            self.assertIn("Do not use tools", prompt)
+            self.assertIn("credentials", prompt)
+            self.assertTrue(prompt.endswith("\n\n" + marker))
+            self.assertEqual(prompt.count(marker), 1)
+        self.assertIn("## Highlights", sessions.summary_prompt(marker, "memory"))
+
+    @patch.dict("os.environ", {"PERCH_OWL_LANGUAGE": "zh-Hans"})
     def test_detail_changes_instructions_only(self):
         marker = "synthetic-only-reply"
         prompts = {key: sessions.summary_prompt(marker, key) for key in sessions.DETAIL_PROMPTS}

@@ -18,7 +18,7 @@ struct SummaryLine: Identifiable {
             var text = (try? AttributedString(markdown:line,options:.init(interpretedSyntax:.inlineOnlyPreservingWhitespace))) ?? AttributedString(line)
             text.link = nil
             let visible = String(text.characters)
-            let pending = ["待办","下一步","待确认","待处理","[ ]"].contains {
+            let pending = ["待办","下一步","待确认","待处理","[ ]","To do","Next steps","TODO","Action items"].contains {
                 visible == $0 || visible.hasPrefix($0+"：") || visible.hasPrefix($0+":") || visible.hasPrefix($0+" ")
             }
             return Self(id:index,content:text,heading:heading,pending:pending)
@@ -37,7 +37,7 @@ struct SummaryDigest {
         let lines = SummaryLine.parse(raw)
         let body = lines.filter { !$0.heading }
         var candidates = body.isEmpty ? lines : body
-        if let start = lines.firstIndex(where:{ $0.heading && $0.plain == "要点" }) {
+        if let start = lines.firstIndex(where:{ $0.heading && ["要点","Highlights"].contains($0.plain) }) {
             let highlights = lines.dropFirst(start + 1).prefix(while:{ !$0.heading })
             if !highlights.isEmpty { candidates = Array(highlights) }
         }
@@ -48,7 +48,7 @@ struct SummaryDigest {
             for line in lines {
                 if line.heading { inTasks = line.pending; continue }
                 guard (line.pending || inTasks), !selected.contains(where:{ $0.plain == line.plain }) else { continue }
-                let item = line.pending ? line : SummaryLine(id:line.id,content:AttributedString("待办 · " + line.plain),
+                let item = line.pending ? line : SummaryLine(id:line.id,content:AttributedString(ui("待办 · ") + line.plain),
                                                             heading:false,pending:true)
                 if selected.count == 3 { selected.removeLast() }
                 selected.append(item)
@@ -61,7 +61,7 @@ struct SummaryDigest {
             guard plain.count > 64 else { return item }
             changed = true
             let first = plain.prefix(64)
-            let boundary = first.lastIndex(where:{ "。！？".contains($0) })
+            let boundary = first.lastIndex(where:{ "。！？!?".contains($0) })
             let excerpt = boundary.map { String(first[...$0]) } ?? String(first) + "…"
             return SummaryLine(id:item.id,content:AttributedString(excerpt),heading:false,pending:item.pending)
         }

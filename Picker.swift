@@ -28,7 +28,7 @@ struct PanelData: Decodable {
 
 struct SessionFailure: Decodable, LocalizedError {
     let error: String
-    var errorDescription: String? { error }
+    var errorDescription: String? { serviceText(error) }
 }
 
 enum Sessions {
@@ -47,12 +47,13 @@ enum Sessions {
             proc.standardOutput = pipe
             proc.standardError = FileHandle.nullDevice
             let channel = Pipe()
+            var env = ProcessInfo.processInfo.environment
+            env["PERCH_OWL_LANGUAGE"] = LanguageSettings.shared.current.rawValue
             if input != nil {
-                var env = ProcessInfo.processInfo.environment
                 env["OWL_API_INPUT"] = "1"
-                proc.environment = env
                 proc.standardInput = channel
             }
+            proc.environment = env
             try proc.run()
             if let input {
                 try channel.fileHandleForWriting.write(contentsOf: input)
@@ -98,7 +99,7 @@ final class Choices: ObservableObject {
         defer { changing.remove(token) }
         do {
             _ = try await Sessions.run(["choose-detail",scope,detail?.rawValue ?? ""])
-        } catch { throw SessionFailure(error:"未能保存摘要档位，请重试") }
+        } catch { throw SessionFailure(error:ui("未能保存摘要档位，请重试")) }
         await refresh()
     }
     func select(_ model: String, scope: String) {
@@ -119,8 +120,8 @@ final class Choices: ObservableObject {
                     _ = try await Sessions.run(["choose-model", scope, model], input: provider.enabled ? provider.input() : nil)
                 }
                 await refresh()
-                message = scope == "default" ? "已保存默认模型。独立选择的模型保持不变。" : "已保存模型。下次生成时生效。"
-            } catch { message = "未能保存模型，请重新选择" }
+                message = scope == "default" ? ui("已保存默认模型。独立选择的模型保持不变。") : ui("已保存模型。下次生成时生效。")
+            } catch { message = ui("未能保存模型，请重新选择") }
         }
     }
     @Published var message = ""
@@ -153,11 +154,11 @@ final class Choices: ObservableObject {
             backupPhase = .ready
             return
         } catch Monitor.BackupError.busy {
-            backupPhase = .issue("已有备份在运行，请稍后刷新")
+            backupPhase = .issue(ui("已有备份在运行，请稍后刷新"))
         } catch Monitor.BackupError.disabled {
-            backupPhase = .issue("请先启用 Claude-Mem 本地备份")
+            backupPhase = .issue(ui("请先启用 Claude-Mem 本地备份"))
         } catch {
-            backupPhase = .issue("未能确认备份结果，请刷新查看")
+            backupPhase = .issue(ui("未能确认备份结果，请刷新查看"))
         }
         await loadBackup(monitor)
     }
@@ -170,12 +171,12 @@ final class Choices: ObservableObject {
         message = ""
         if !provider.enabled {
             do { _ = try await Sessions.run(["refresh-models"]) }
-            catch let failure as SessionFailure { message = failure.error }
-            catch { message = "未能刷新 Codex 模型列表" }
+            catch let failure as SessionFailure { message = serviceText(failure.error) }
+            catch { message = ui("未能刷新 Codex 模型列表") }
         }
         await loadBackup(monitor)
         await refresh()
-        if message.isEmpty { message = "已刷新会话和备份状态" }
+        if message.isEmpty { message = ui("已刷新会话和备份状态") }
     }
 
     func retrySummaries() async {
@@ -184,10 +185,10 @@ final class Choices: ObservableObject {
         do {
             let result = try await Sessions.run(["retry"])
             let count = String(decoding: result, as: UTF8.self).trimmingCharacters(in: .whitespacesAndNewlines)
-            message = count == "0" ? "暂无待重试的摘要" : "已安排重试，共 " + count + " 个会话"
+            message = count == "0" ? ui("暂无待重试的摘要") : localized("已安排重试，共 \(count) 个会话","Retries scheduled: \(count)")
             await refresh()
         } catch {
-            message = "无法安排重试，请刷新会话列表"
+            message = ui("无法安排重试，请刷新会话列表")
         }
     }
     @Published var changing: Set<String> = []
@@ -198,7 +199,7 @@ final class Choices: ObservableObject {
         do {
             let result = try JSONDecoder().decode(PanelData.self, from: await Sessions.run(["panel"], input: provider.enabled ? provider.input() : nil))
             if token == revision { panel = result }
-        } catch { message = "未读取到 Codex 会话。隔夜实验可独立使用。" }
+        } catch { message = ui("未读取到 Codex 会话。隔夜实验可独立使用。") }
     }
     func toggle(_ row: ChatChoice) {
         guard changing.insert(row.id).inserted else { return }
@@ -206,9 +207,9 @@ final class Choices: ObservableObject {
             defer { changing.remove(row.id) }
             do {
                 _ = try await Sessions.run([row.on ? "disable" : "enable", row.id])
-                message = row.on ? "已停止此会话的后续摘要" : "已开启，从下一轮完整答复开始"
+                message = row.on ? ui("已停止此会话的后续摘要") : ui("已开启，从下一轮完整答复开始")
                 await refresh()
-            } catch { message = "切换失败：" + error.localizedDescription }
+            } catch { message = ui("切换失败：") + error.localizedDescription }
         }
     }
 }
@@ -225,19 +226,19 @@ struct DefaultModelPicker: View {
                 .font(.system(size:15,weight:.medium)).frame(width:18)
                 .accessibilityHidden(true)
             VStack(alignment:.leading,spacing:1) {
-                Text("默认模型").font(.system(size:13,weight:.semibold))
+                Text(ui("默认模型")).font(.system(size:13,weight:.semibold))
                 if let provider {
-                    Text(provider + " · " + String(models.count) + " 个模型")
+                    Text(provider + " · " + String(models.count) + ui(" 个模型"))
                         .font(.caption).foregroundStyle(.secondary)
                 }
             }.fixedSize()
             Spacer(minLength:0)
             if models.isEmpty {
-                Text("暂无可选模型").font(.callout).foregroundStyle(.secondary)
+                Text(ui("暂无可选模型")).font(.callout).foregroundStyle(.secondary)
             } else {
-                Picker("默认模型",selection:$selection) {
+                Picker(ui("默认模型"),selection:$selection) {
                     if !models.contains(selection) {
-                        Text("未找到 · " + selection).tag(selection).disabled(true)
+                        Text(ui("未找到 · ") + selection).tag(selection).disabled(true)
                     }
                     ForEach(models,id:\.self) { id in
                         Text(verbatim:id).tag(id)
@@ -246,9 +247,9 @@ struct DefaultModelPicker: View {
                 .labelsHidden().pickerStyle(.menu).controlSize(.regular).glassAction()
                 .lineLimit(1).truncationMode(.middle)
                 .frame(maxWidth:240,alignment:.trailing)
-                .accessibilityLabel("默认模型")
+                .accessibilityLabel(ui("默认模型"))
                 .accessibilityIdentifier("default-summary-model")
-                .help("默认模型 · " + selection)
+                .help(ui("默认模型 · ") + selection)
             }
         }
     }
@@ -282,8 +283,8 @@ struct FoldButton<Content: View>: View {
         .buttonStyle(.plain)
         .onHover { hovering = $0 }
         .accessibilityLabel(title)
-        .accessibilityValue(open ? "已展开" : "已收起")
-        .help((open ? "收起" : "展开") + title)
+        .accessibilityValue(open ? ui("已展开") : ui("已收起"))
+        .help((open ? ui("收起") : ui("展开")) + title)
     }
 }
 
@@ -315,8 +316,8 @@ struct PickerView: View {
             Button {
                 choices.select("", scope: scope)
             } label: {
-                if selected.isEmpty { Label("继承 · "+inherited, systemImage:"checkmark") }
-                else { Text("继承 · "+inherited) }
+                if selected.isEmpty { Label(ui("继承 · ")+inherited, systemImage:"checkmark") }
+                else { Text(ui("继承 · ")+inherited) }
             }
             Divider()
             ForEach(choices.panel.models, id: \.self) { model in
@@ -331,36 +332,36 @@ struct PickerView: View {
             Text(label).font(.caption).lineLimit(1)
         }.menuStyle(.borderlessButton)
          .frame(maxWidth: scope.hasPrefix("project:") ? 120 : 220, alignment: .trailing)
-         .help(selected.isEmpty ? "继承 · " + inherited : selected)
+         .help(selected.isEmpty ? ui("继承 · ") + inherited : selected)
          .disabled(choices.changing.contains(scope))
     }
 
     private func detailMenu(_ scope:String, inheriting inherited:SummaryDetail) -> some View {
         let explicit = choices.panel.detailPrefs?[scope]
         let current = explicit ?? inherited
-        let name = scope.hasPrefix("project:") ? "项目摘要档位" : "会话摘要档位"
+        let name = scope.hasPrefix("project:") ? ui("项目摘要档位") : ui("会话摘要档位")
         let selection = Binding<String>(get:{ explicit?.rawValue ?? "" },set:{ raw in
             Task {
                 do {
                     try await choices.saveDetail(SummaryDetail(rawValue:raw),scope:scope)
-                    choices.message = "已保存摘要档位。下次生成时生效。"
+                    choices.message = ui("已保存摘要档位。下次生成时生效。")
                 } catch { choices.message = error.localizedDescription }
             }
         })
         return Menu {
             Picker(name,selection:selection) {
-                Text("继承 · " + inherited.title).tag("")
+                Text(ui("继承 · ") + inherited.title).tag("")
                 Divider()
                 ForEach(SummaryDetail.allCases,id:\.self) { level in
                     Text(level.title).tag(level.rawValue)
                 }
             }.pickerStyle(.inline).labelsHidden()
         } label: {
-            Text("档位 · " + current.title).font(.caption).lineLimit(1)
+            Text(ui("档位 · ") + current.title).font(.caption).lineLimit(1)
         }
         .menuStyle(.borderlessButton).frame(width:100,alignment:.trailing)
         .accessibilityLabel(name).accessibilityValue(current.title)
-        .help((explicit == nil ? "继承 · " : "") + current.title + "\n" + current.hint)
+        .help((explicit == nil ? ui("继承 · ") : "") + current.title + "\n" + current.hint)
         .disabled(choices.changing.contains("detail:"+scope))
     }
 
@@ -368,17 +369,17 @@ struct PickerView: View {
         let item = SessionFolds.Item.chat(row.id)
         let open = folds.isOpen(item)
         let model = choices.model(for:row)
-        let status = row.archived ? (row.on ? "已归档 · 摘要暂停" : "已归档")
-                                  : (row.phase == model + " 正在总结" ? "正在总结" : row.phase)
+        let status = row.archived ? (row.on ? ui("已归档 · 摘要暂停") : ui("已归档"))
+                                  : (row.phase == model + " 正在总结" ? ui("正在总结") : serviceText(row.phase))
         return VStack(alignment:.leading,spacing:6) {
             HStack {
-                FoldButton(title:"会话 " + row.title,open:open,toggle:{ folds.toggle(item) }) {
+                FoldButton(title:ui("会话 ") + row.title,open:open,toggle:{ folds.toggle(item) }) {
                     VStack(alignment:.leading,spacing:3) {
                         Text(row.title).font(.system(size:13,weight:.medium)).lineLimit(open ? nil : 2)
                             .fixedSize(horizontal:false,vertical:true)
                         HStack(spacing:6) {
                             if row.on && row.hasSummary && status.isEmpty {
-                                Text("下次").font(.caption).foregroundStyle(.secondary).fixedSize()
+                                Text(ui("下次")).font(.caption).foregroundStyle(.secondary).fixedSize()
                             }
                             ModelBadge(model:model)
                             if choices.detail(for:row) != .standard && status.isEmpty {
@@ -395,28 +396,28 @@ struct PickerView: View {
                         }
                     }.frame(maxWidth:.infinity,alignment:.leading)
                 }
-                Toggle("总结此会话",isOn:Binding(get:{row.on},set:{_ in choices.toggle(row)}))
+                Toggle(ui("总结此会话"),isOn:Binding(get:{row.on},set:{_ in choices.toggle(row)}))
                     .labelsHidden().toggleStyle(.switch).controlSize(.small)
                     .disabled(choices.changing.contains(row.id) || (row.archived && !row.on))
-                    .accessibilityLabel("总结 "+row.title)
+                    .accessibilityLabel(ui("总结 ")+row.title)
             }
             if open {
                 let inherited = row.projectID.flatMap { choices.panel.prefs["project:"+$0] } ?? choices.defaultModel
                 VStack(alignment:.leading,spacing:6) {
                     if row.archived {
-                        Text(row.on ? "取消归档后自动恢复。关闭开关可停止自动恢复。" : "请先在 Codex 取消归档。")
+                        Text(row.on ? ui("取消归档后自动恢复。关闭开关可停止自动恢复。") : ui("请先在 Codex 取消归档。"))
                             .font(.caption).foregroundStyle(.secondary)
                             .fixedSize(horizontal:false,vertical:true)
                     }
                     HStack(spacing:6) {
                         modelMenu("chat:"+row.id, inheriting:inherited,
-                                  label:"会话模型 · "+(choices.panel.prefs["chat:"+row.id] ?? "继承"))
+                                  label:ui("会话模型 · ")+(choices.panel.prefs["chat:"+row.id] ?? ui("继承")))
                         detailMenu("chat:"+row.id,inheriting:choices.projectDetail(row.projectID))
                     }
                     if row.hasSummary {
                         SummaryCard(row:row) { choices.reading = row }
                     } else {
-                        Text("此会话还没有摘要")
+                        Text(ui("此会话还没有摘要"))
                             .font(.callout).foregroundStyle(.secondary)
                     }
                 }.frame(maxWidth:.infinity,alignment:.leading).padding(10)
@@ -442,14 +443,14 @@ struct PickerView: View {
         let item = SessionFolds.Item.project(group.id)
         let open = folds.isOpen(item)
         HStack(spacing:6) {
-            FoldButton(title:"项目 " + group.name,open:open,toggle:{ folds.toggle(item) }) {
+            FoldButton(title:ui("项目 ") + group.name,open:open,toggle:{ folds.toggle(item) }) {
                 Image(systemName:"folder.fill").foregroundStyle(Theme.accent)
                 Text(group.name).font(.system(size:13,weight:.semibold)).lineLimit(open ? nil : 1)
                     .fixedSize(horizontal:false,vertical:true)
                 Text(String(children.count)).font(.caption.monospacedDigit()).foregroundStyle(.secondary).fixedSize()
             }
             modelMenu("project:"+group.id,inheriting:choices.defaultModel,
-                      label:choices.panel.prefs["project:"+group.id] ?? "继承默认")
+                      label:choices.panel.prefs["project:"+group.id] ?? ui("继承默认"))
             if open { detailMenu("project:"+group.id,inheriting:choices.defaultDetail).transition(reveal) }
         }.padding(.vertical,6).padding(.leading,6)
         if open {
@@ -538,12 +539,12 @@ struct PickerView: View {
                         }
                         .frame(width:38,height:36).contentShape(Rectangle())
                         .sharedToolbarGlass(in:tools)
-                    }.help(choices.provider.enabled ? "刷新会话和备份" : "刷新会话、模型和备份").accessibilityLabel("刷新")
+                    }.help(choices.provider.enabled ? ui("刷新会话和备份") : ui("刷新会话、模型和备份")).accessibilityLabel(ui("刷新"))
                      .disabled(choices.refreshing || choices.backingUp)
                     Button {
                         if let url = URL(string:"http://127.0.0.1:\(monitor.port)/viewer") { NSWorkspace.shared.open(url) }
                     } label: {
-                        Label("网页版",systemImage:"arrow.up.right.square")
+                        Label(ui("网页版"),systemImage:"arrow.up.right.square")
                             .font(.callout.weight(.medium))
                             .padding(.leading,5).padding(.trailing,12).frame(height:36)
                             .contentShape(Rectangle()).sharedToolbarGlass(in:tools)
@@ -555,7 +556,7 @@ struct PickerView: View {
                     Image(systemName:"gearshape").font(.system(size:16,weight:.medium))
                         .frame(width:36,height:36).contentShape(Circle())
                         .controlGlass(in:Circle(),tint:Theme.mint.opacity(0.15))
-                }.accessibilityLabel("设置").help("设置")
+                }.accessibilityLabel(ui("设置")).help(ui("设置"))
             }.buttonStyle(PressFeedback()).foregroundStyle(Theme.accent)
         }
     }
@@ -578,12 +579,12 @@ struct PickerView: View {
                  .focusEffectDisabled()
                  .overlay(Circle().strokeBorder(Theme.accent.opacity(owlFocused ? 0.55 : 0),lineWidth:1)
                     .padding(-3).allowsHitTesting(false))
-                 .help("摸摸猫头鹰").accessibilityLabel("摸摸猫头鹰")
+                 .help(ui("摸摸猫头鹰")).accessibilityLabel(ui("摸摸猫头鹰"))
                 VStack(alignment:.leading, spacing:3) {
-                    Text("会话摘要").font(.system(size:19,weight:.bold,design:.rounded))
+                    Text(ui("会话摘要")).font(.system(size:19,weight:.bold,design:.rounded))
                     let selected = choices.rows.filter(\.on).count
                     let paused = choices.rows.filter { $0.on && $0.archived }.count
-                    Text(paused == 0 ? "已选 \(selected) 个会话" : "已选 \(selected) · 归档暂停 \(paused)")
+                    Text(paused == 0 ? localized("已选 \(selected) 个会话", "Selected: \(selected)") : localized("已选 \(selected) · 归档暂停 \(paused)", "Selected: \(selected) · Paused: \(paused)"))
                         .font(.callout).foregroundStyle(.secondary)
                         .contentTransition(.numericText())
                         .animation(motion,value:selected)
@@ -595,7 +596,7 @@ struct PickerView: View {
                 DefaultModelPicker(models:choices.panel.models,selection:Binding(
                     get:{ choices.defaultModel },
                     set:{ choices.select($0,scope:"default") }),
-                    provider:choices.provider.enabled ? "自定义 API" : "Codex 账户")
+                    provider:choices.provider.enabled ? ui("自定义 API") : ui("Codex 账户"))
                     .disabled(choices.changing.contains("default"))
                     .padding(.horizontal,5)
                 UsageButton(report:choices.panel.usageReport) { choices.showUsage = true }
@@ -610,20 +611,20 @@ struct PickerView: View {
                         } label: {
                             HStack(spacing:4) {
                                 Image(systemName:onlySelected ? "checkmark.circle.fill" : "circle")
-                                Text("只看已选")
+                                Text(ui("只看已选"))
                             }
                             .padding(.horizontal,10).frame(height:34).contentShape(Capsule())
                             .controlGlass(in:Capsule(),tint:onlySelected ? Theme.mint.opacity(0.4) : nil)
-                        }.accessibilityLabel("只看已选").accessibilityValue(onlySelected ? "已开启" : "已关闭")
+                        }.accessibilityLabel(ui("只看已选")).accessibilityValue(onlySelected ? ui("已开启") : ui("已关闭"))
                          .accessibilityAddTraits(onlySelected ? .isSelected : [])
                         Button {
                             withAnimation(motion) { folds.setSections(sections,open:!someOpen) }
                         } label: {
-                            Text(someOpen ? "收起分组" : "展开分组")
+                            Text(someOpen ? ui("收起分组") : ui("展开分组"))
                                 .padding(.horizontal,10).frame(height:34).contentShape(Capsule())
                                 .controlGlass(in:Capsule())
                         }.disabled(sections.isEmpty)
-                         .help(someOpen ? "收起所有分组，保留展开位置" : "展开所有分组")
+                         .help(someOpen ? ui("收起所有分组，保留展开位置") : ui("展开所有分组"))
                     }.buttonStyle(PressFeedback()).font(.callout.weight(.medium))
                      .foregroundStyle(Theme.accent).fixedSize()
                 }
@@ -636,9 +637,9 @@ struct PickerView: View {
                         }
                             .padding(.bottom,8)
                     }
-                    if rows.isEmpty { Text("没有匹配的会话").foregroundStyle(.secondary).padding() }
+                    if rows.isEmpty { Text(ui("没有匹配的会话")).foregroundStyle(.secondary).padding() }
                     if !groups.isEmpty {
-                        sectionTitle("项目",count:groups.count,item:.projects)
+                        sectionTitle(ui("项目"),count:groups.count,item:.projects)
                         if folds.isOpen(.projects) {
                             ForEach(groups) { group in
                                 if let children = grouped[group.id] {
@@ -648,7 +649,7 @@ struct PickerView: View {
                         }
                     }
                     if !standalone.isEmpty {
-                        sectionTitle("独立会话",count:standalone.count,item:.standalone)
+                        sectionTitle(ui("独立会话"),count:standalone.count,item:.standalone)
                             .padding(.top,groups.isEmpty ? 0 : 8)
                         if folds.isOpen(.standalone) {
                             ForEach(standalone) { row in
@@ -669,7 +670,7 @@ struct PickerView: View {
             }
             HStack(spacing: 6) {
                 let database = monitor.root.appendingPathComponent("claude-mem.db")
-                Text("摘要存储位置").foregroundStyle(.secondary)
+                Text(ui("摘要存储位置")).foregroundStyle(.secondary)
                 Button {
                     NSWorkspace.shared.activateFileViewerSelecting([database])
                 } label: {
@@ -678,10 +679,10 @@ struct PickerView: View {
                         .lineLimit(1).truncationMode(.middle)
                 }
                 .buttonStyle(.link)
-                .help("在访达中显示 " + database.path)
+                .help(ui("在访达中显示 ") + database.path)
                 Spacer(minLength: 0)
                 if choices.rows.contains(where: { $0.on && $0.retryPending }) {
-                    Button("重试摘要") {
+                    Button(ui("重试摘要")) {
                         Task { await choices.retrySummaries() }
                     }.glassAction().controlSize(.small).disabled(choices.changing.contains("retry"))
                 }

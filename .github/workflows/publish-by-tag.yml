@@ -100,12 +100,20 @@ jobs:
           base="$GITHUB_SERVER_URL/$GITHUB_REPOSITORY"
           url="$base/releases/download/$tag/$file"
           cat > notes.md <<NOTES
+          **[Download Perch Owl $tag for Mac]($url)** · [SHA-256]($url.sha256) · macOS 14+ · Apple silicon and Intel
+
+          Open the DMG and drag Perch Owl to Applications. Launch the app and click **Load demo** to see 12/40.
+
+          The app follows your system language. Right-click the owl and open **Settings → Language** to choose English or Simplified Chinese. New summaries use your selection. Saved summaries stay unchanged.
+
           **[下载 Perch Owl $tag 通用版 DMG]($url)** · [SHA-256]($url.sha256) · macOS 14+ · Apple 芯片和 Intel
 
           1. 打开 DMG。
           2. 将 Perch Owl 拖到「应用程序」。
           3. 从「应用程序」启动 Perch Owl。
           4. 点击「载入示例」，确认 Demo 显示 12/40。
+
+          应用默认跟随系统语言。右键点击猫头鹰。打开「设置 → 语言」即可切换。新摘要使用所选语言。已保存的摘要保持原样。
 
           桌宠和本机实验监控无需登录。安装包内置 Python。保存记忆和备份需另行配置 Claude-Mem。
 

@@ -5,17 +5,17 @@ enum SummaryDetail: String, CaseIterable, Decodable {
 
     var title: String {
         switch self {
-        case .brief: return "精简"
-        case .standard: return "标准"
+        case .brief: return ui("精简")
+        case .standard: return ui("标准")
         case .memory: return "Memory"
         }
     }
 
     var hint: String {
         switch self {
-        case .brief: return "用一两句话概括结果和最重要的待办。"
-        case .standard: return "用 1 至 3 条摘要记录结果、决定和待办。"
-        case .memory: return "先列要点，再保留背景、决策依据、参数和验证结果。可能增加输出 token。"
+        case .brief: return ui("用一两句话概括结果和最重要的待办。")
+        case .standard: return ui("用 1 至 3 条摘要记录结果、决定和待办。")
+        case .memory: return ui("先列要点，再保留背景、决策依据、参数和验证结果。可能增加输出 token。")
         }
     }
 }
@@ -49,12 +49,12 @@ struct UsageTotals {
 }
 
 func tokenText(_ value: Int?) -> String {
-    guard let value else { return "用量未返回" }
+    guard let value else { return ui("用量未返回") }
     return value.formatted() + " tokens"
 }
 
 private func sourceName(_ provider: String) -> String {
-    provider == "codex" ? "Codex" : "自定义 API"
+    provider == "codex" ? "Codex" : ui("自定义 API")
 }
 
 /// Keep the version visible, even when two releases share a family icon.
@@ -109,9 +109,9 @@ private struct TokenBreakdown: View {
     let input, cached, output: Int?
     var body: some View {
         HStack(spacing:8) {
-            metric("输入",input)
-            metric("其中缓存命中",cached)
-            metric("输出",output)
+            metric(ui("输入"),input)
+            metric(ui("其中缓存命中"),cached)
+            metric(ui("输出"),output)
         }
     }
     private func metric(_ title:String,_ count:Int?) -> some View {
@@ -134,13 +134,13 @@ struct SummaryUsageView: View {
             VStack(alignment:.leading,spacing:9) {
                 HStack(spacing:6) {
                     if showPrevious {
-                        Text("上次").font(.caption).foregroundStyle(.secondary).fixedSize()
+                        Text(ui("上次")).font(.caption).foregroundStyle(.secondary).fixedSize()
                     }
                     ModelBadge(model:usage.model)
                     if let level = usage.detail {
                         Text(level.title).font(.caption.weight(.medium)).fixedSize()
                             .foregroundStyle(level == .memory ? Theme.accent : .secondary)
-                            .help("生成档位 · " + level.title)
+                            .help(ui("生成档位 · ") + level.title)
                     }
                     Spacer(minLength:0)
                     Text(tokenText(usage.total)).monospacedDigit().fixedSize()
@@ -151,13 +151,13 @@ struct SummaryUsageView: View {
                         .font(.caption).foregroundStyle(.secondary)
                         .fixedSize(horizontal:false,vertical:true)
                     if usage.requested != usage.model {
-                        Text("请求模型 · " + usage.requested).font(.caption).foregroundStyle(.secondary)
+                        Text(ui("请求模型 · ") + usage.requested).font(.caption).foregroundStyle(.secondary)
                     }
                     TokenBreakdown(input:usage.input,cached:usage.cached,output:usage.output)
                 }
             }
         } else {
-            Label("模型和用量未记录",systemImage:"clock")
+            Label(ui("模型和用量未记录"),systemImage:"clock")
                 .font(.caption).foregroundStyle(.secondary)
         }
     }
@@ -172,10 +172,10 @@ struct UsageButton: View {
         Button(action:open) {
             HStack(spacing:7) {
                 Image(systemName:"chart.bar.fill").accessibilityHidden(true)
-                Text("今日摘要用量")
+                Text(ui("今日摘要用量"))
                 Spacer(minLength:2)
                 if totals.missing > 0 && totals.total != nil {
-                    Text("部分").font(.caption).foregroundStyle(.secondary)
+                    Text(ui("部分")).font(.caption).foregroundStyle(.secondary)
                 }
                 Text(report == nil ? "—" : tokenText(totals.total))
                     .monospacedDigit().fontWeight(.semibold)
@@ -188,7 +188,7 @@ struct UsageButton: View {
             .controlGlass(in:Capsule(),tint:Theme.mint.opacity(0.13))
         }
         .buttonStyle(PressFeedback()).accessibilityIdentifier("summary-usage")
-        .help("按模型查看今日和累计用量")
+        .help(ui("按模型查看今日和累计用量"))
     }
 }
 
@@ -203,12 +203,12 @@ struct UsageView: View {
     var body: some View {
         VStack(alignment:.leading,spacing:14) {
             HStack(spacing:12) {
-                Button(action:close) { Label("返回",systemImage:"chevron.left") }.glassAction()
-                Text("摘要用量").font(.system(size:18,weight:.bold))
+                Button(action:close) { Label(ui("返回"),systemImage:"chevron.left") }.glassAction()
+                Text(ui("摘要用量")).font(.system(size:18,weight:.bold))
                 Spacer()
-                Picker("统计时段",selection:$allTime) {
-                    Text("今天").tag(false)
-                    Text("累计").tag(true)
+                Picker(ui("统计时段"),selection:$allTime) {
+                    Text(ui("今天")).tag(false)
+                    Text(ui("累计")).tag(true)
                 }.pickerStyle(.segmented).labelsHidden().frame(width:132)
             }
             ScrollView {
@@ -217,15 +217,15 @@ struct UsageView: View {
                     if models.isEmpty {
                         VStack(spacing:10) {
                             Image(systemName:"chart.bar.xaxis").font(.system(size:28)).foregroundStyle(Theme.accent)
-                            Text(report == nil ? "正在读取用量…" : allTime ? "还没有用量记录" : "今天还没有用量记录")
+                            Text(report == nil ? ui("正在读取用量…") : allTime ? ui("还没有用量记录") : ui("今天还没有用量记录"))
                                 .font(.headline)
-                            Text("生成新摘要后，这里会按模型显示用量。")
+                            Text(ui("生成新摘要后，这里会按模型显示用量。"))
                                 .font(.callout).foregroundStyle(.secondary)
                         }.frame(maxWidth:.infinity).padding(.vertical,36)
                     } else {
                         ForEach(models) { item in modelCard(item) }
                     }
-                    Text("这里只统计猫头鹰生成的摘要。输入已包含缓存命中。\n统计从本次更新开始。「—」表示缺少分项数据。")
+                    Text(ui("这里只统计猫头鹰生成的摘要。输入已包含缓存命中。\n统计从本次更新开始。「—」表示缺少分项数据。"))
                         .font(.caption).foregroundStyle(.secondary)
                         .lineSpacing(3).fixedSize(horizontal:false,vertical:true)
                         .padding(.horizontal,4)
@@ -245,7 +245,7 @@ struct UsageView: View {
                     .foregroundStyle(Theme.accent).lineLimit(1).minimumScaleFactor(0.65)
                     .contentTransition(.numericText())
                 Spacer(minLength:4)
-                Text("\(totals.count) 次摘要").font(.callout).foregroundStyle(.secondary)
+                Text(localized("\(totals.count) 次摘要", "Summaries: \(totals.count)")).font(.callout).foregroundStyle(.secondary)
             }
             if let total = totals.total, total > 0 {
                 GeometryReader { proxy in
@@ -258,7 +258,7 @@ struct UsageView: View {
                 }.frame(height:7).clipShape(Capsule()).accessibilityHidden(true)
             }
             if totals.missing > 0 {
-                Text("有 \(totals.missing) 次摘要缺少用量。合计只含已知用量。")
+                Text(localized("有 \(totals.missing) 次摘要缺少用量。合计只含已知用量。", "Missing usage: \(totals.missing). Totals include known usage only."))
                     .font(.caption).foregroundStyle(.secondary)
             }
         }
@@ -279,11 +279,11 @@ struct UsageView: View {
                 Text(sourceName(item.provider) + " · " + item.model)
                     .lineLimit(2).truncationMode(.middle).textSelection(.enabled).help(item.model)
                 Spacer(minLength:2)
-                Text("\(item.count) 次摘要").fixedSize()
+                Text(localized("\(item.count) 次摘要", "Summaries: \(item.count)")).fixedSize()
             }.font(.caption).foregroundStyle(.secondary)
             TokenBreakdown(input:item.input,cached:item.cached,output:item.output)
             if item.missing > 0 && item.total != nil {
-                Text("其中 \(item.missing) 次缺少用量").font(.caption).foregroundStyle(.secondary)
+                Text(localized("其中 \(item.missing) 次缺少用量", "Missing usage: \(item.missing)")).font(.caption).foregroundStyle(.secondary)
             }
         }
         .padding(14).background(Theme.surface,in:RoundedRectangle(cornerRadius:15))
