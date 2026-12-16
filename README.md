@@ -19,10 +19,6 @@
   <a href="https://github.com/flashlight-8302/Perch-Owl/releases/download/v0.1.1/Perch-Owl-0.1.1-universal.dmg.sha256">SHA-256</a>
 </p>
 
-<p align="center">
-  <a href="https://raw.githubusercontent.com/flashlight-8302/Perch-Owl/main/docs/Perch-Owl.mp4"><strong>▶ MP4 with music</strong></a> &nbsp;·&nbsp; 22 seconds · Chinese captions · Simulated data
-</p>
-
 <details>
 <summary><strong>Watch the full demo here (muted)</strong></summary>
 

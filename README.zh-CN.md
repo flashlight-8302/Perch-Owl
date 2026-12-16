@@ -19,10 +19,6 @@
   <a href="https://github.com/flashlight-8302/Perch-Owl/releases/download/v0.1.1/Perch-Owl-0.1.1-universal.dmg.sha256">SHA-256 校验文件</a>
 </p>
 
-<p align="center">
-  <a href="https://raw.githubusercontent.com/flashlight-8302/Perch-Owl/main/docs/Perch-Owl.mp4"><strong>▶ 配乐版 MP4</strong></a> &nbsp;·&nbsp; 22 秒 · 模拟数据
-</p>
-
 <details>
 <summary><strong>展开观看完整演示（静音）</strong></summary>
 
