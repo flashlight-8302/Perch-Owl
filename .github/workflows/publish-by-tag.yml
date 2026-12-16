@@ -1,0 +1,69 @@
+name: Publish verified Perch Owl installer
+on:
+  push:
+    tags:
+      - v0.1.0
+permissions:
+  contents: write
+jobs:
+  publish:
+    if: github.repository == 'flashlight-8302/Perch-Owl'
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    steps:
+      - name: Download and verify the existing public release
+        shell: bash
+        run: |
+          set -euo pipefail
+          file=Perch-Owl-0.1.0-universal.dmg
+          base=https://github.com/Baijia-Yu/Perch-Owl/releases/download/v0.1.0
+          curl -q -fsSL --retry 3 --proto '=https' "$base/$file" -o "$file"
+          printf '%s  %s\n' 1a1c211698c6083a4d82c630fdc48dd90db6868d8b45eb9daa4d4983b3871bd2 "$file" > "$file.sha256"
+          sha256sum -c "$file.sha256"
+      - name: Publish the DMG and checksum
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          file=Perch-Owl-0.1.0-universal.dmg
+          cat > notes.md <<'RELEASE'
+          **[下载 Perch Owl v0.1.0 通用版 DMG](https://github.com/flashlight-8302/Perch-Owl/releases/download/v0.1.0/Perch-Owl-0.1.0-universal.dmg)** · [SHA-256](https://github.com/flashlight-8302/Perch-Owl/releases/download/v0.1.0/Perch-Owl-0.1.0-universal.dmg.sha256) · macOS 14+ · Apple 芯片和 Intel
+
+          > **本版未经 Apple 公证。** 应用使用本地临时签名。首次打开时，macOS 可能会拦截。仅在确认来源可信后，按 [Apple 官方说明](https://support.apple.com/zh-cn/guide/mac-help/mh40616/mac) 操作。请勿关闭系统安全保护。
+
+          1. 打开 DMG。
+          2. 将 Perch Owl 拖到「应用程序」。
+          3. 从「应用程序」启动 Perch Owl。
+          4. 在首次打开的面板中点击「载入示例」。
+          5. 确认 Demo 显示 **12/40**。
+
+          没有看到面板？右键猫头鹰，选择「隔夜实验助手」。
+
+          DMG 内置 Python 运行环境。桌宠和本机实验监控无需登录，也无需安装 Xcode。真实进度来自你选择的状态文件。会话摘要需要兼容的 Codex 会话和模型服务。保存记忆与备份需要另行配置 Claude-Mem。
+
+          Perch Owl 是独立维护的 macOS 桌面伴侣。感谢 [Claude-Mem](https://github.com/thedotmack/claude-mem) 社区提供的工作流与本地记忆服务。
+
+          ### v0.1.0
+
+          - 猫头鹰支持贴边、倒挂、动效和玻璃外观设置。
+          - 隔夜实验助手支持多个本机 JSON 和一个可选 SSH 来源。可以按项目筛选、置顶或复制交接记录。
+          - 可按 Codex 会话启用摘要，选择模型与详细程度，查看用量。归档后自动暂停。
+          - 可连接单独安装的 Claude-Mem 查看服务状态、保存摘要和触发本地备份。
+
+          ### 校验与构建信息
+
+          下载 DMG 和同名校验文件。在下载目录中执行以下命令。
+
+          ```sh
+          shasum -a 256 -c Perch-Owl-0.1.0-universal.dmg.sha256
+          ```
+
+          预期 SHA-256 为 `1a1c211698c6083a4d82c630fdc48dd90db6868d8b45eb9daa4d4983b3871bd2`。
+
+          DMG 为 v0.1.0 的第 2 次构建。安装版增加了内置运行环境、首次启动引导和示例。应用包内的 `Contents/Resources/distribution.patch` 记录了 Swift 改动。[CPython 3.13.18](https://github.com/astral-sh/python-build-standalone/releases/tag/20261211) 及组件许可见应用包的 `Contents/Resources/Runtime/`。
+
+          请参阅[使用与隐私说明](https://github.com/flashlight-8302/Perch-Owl/blob/main/README.md)及[上游许可说明](https://github.com/flashlight-8302/Perch-Owl/blob/v0.1.0/THIRD_PARTY_NOTICES.md)。本仓库独立实现采用 MIT 许可。Claude-Mem 单独分发。
+          RELEASE
+          gh release create v0.1.0 --repo "$GITHUB_REPOSITORY" --verify-tag --latest \
+            --title 'Perch Owl v0.1.0 · 隔夜实验与会话摘要' --notes-file notes.md "$file" "$file.sha256"
