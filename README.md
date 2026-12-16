@@ -1,7 +1,10 @@
 <p align="center"><strong>English</strong> &nbsp;·&nbsp; <a href="README.zh-CN.md">简体中文</a></p>
 
 <p align="center">
-  <img src="docs/perch-en.png" width="100%" alt="Perch Owl for macOS. An owl hangs above an example training run at 27 of 40.">
+  <picture>
+    <source media="(prefers-reduced-motion: reduce)" srcset="docs/perch-en.png">
+    <img src="docs/perch-en.gif" width="100%" alt="Perch Owl sways and winks as an example training run advances from 27/40 to 40/40.">
+  </picture>
 </p>
 
 <p align="center"><strong>Track runs on your Mac desktop. Summarize selected Codex chats.</strong></p>
@@ -15,6 +18,19 @@
   v0.1.0 &nbsp;·&nbsp; <a href="https://github.com/flashlight-8302/Perch-Owl/releases/latest">Latest release</a> &nbsp;·&nbsp;
   <a href="https://github.com/flashlight-8302/Perch-Owl/releases/download/v0.1.0/Perch-Owl-0.1.0-universal.dmg.sha256">SHA-256</a>
 </p>
+
+<p align="center">
+  <a href="https://raw.githubusercontent.com/flashlight-8302/Perch-Owl/main/docs/Perch-Owl.mp4"><strong>▶ MP4 with music</strong></a> &nbsp;·&nbsp; 22 seconds · Chinese captions · Simulated data
+</p>
+
+<details>
+<summary><strong>Watch the full demo here (muted)</strong></summary>
+
+<p align="center">
+  <a href="https://raw.githubusercontent.com/flashlight-8302/Perch-Owl/main/docs/Perch-Owl.mp4"><img src="docs/demo.webp" width="324" alt="Select a status file, pin the experiment and see the run finish."></a>
+</p>
+
+</details>
 
 ## Get started
 

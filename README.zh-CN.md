@@ -1,7 +1,10 @@
 <p align="center"><a href="README.md">English</a> &nbsp;·&nbsp; <strong>简体中文</strong></p>
 
 <p align="center">
-  <img src="docs/perch.png" width="100%" alt="Perch Owl 桌面猫头鹰。图中示例训练进度为 27/40。">
+  <picture>
+    <source media="(prefers-reduced-motion: reduce)" srcset="docs/perch.png">
+    <img src="docs/perch-zh.gif" width="100%" alt="倒挂的 Perch Owl 眨着眼睛，示例进度从 27/40 增加到 40/40。">
+  </picture>
 </p>
 
 <p align="center"><strong>在桌面看实验进度，按需整理 Codex 会话。</strong></p>
@@ -15,6 +18,19 @@
   v0.1.0 &nbsp;·&nbsp; <a href="https://github.com/flashlight-8302/Perch-Owl/releases/latest">最新版本</a> &nbsp;·&nbsp;
   <a href="https://github.com/flashlight-8302/Perch-Owl/releases/download/v0.1.0/Perch-Owl-0.1.0-universal.dmg.sha256">SHA-256 校验文件</a>
 </p>
+
+<p align="center">
+  <a href="https://raw.githubusercontent.com/flashlight-8302/Perch-Owl/main/docs/Perch-Owl.mp4"><strong>▶ 配乐版 MP4</strong></a> &nbsp;·&nbsp; 22 秒 · 模拟数据
+</p>
+
+<details>
+<summary><strong>展开观看完整演示（静音）</strong></summary>
+
+<p align="center">
+  <a href="https://raw.githubusercontent.com/flashlight-8302/Perch-Owl/main/docs/Perch-Owl.mp4"><img src="docs/demo.webp" width="324" alt="选择状态文件、置顶实验、查看完成进度。"></a>
+</p>
+
+</details>
 
 ## 先试试自带的示例
 
