@@ -1,55 +1,97 @@
-**English** · [简体中文](README.zh-CN.md)
+<p align="center"><strong>English</strong> &nbsp;·&nbsp; <a href="README.zh-CN.md">简体中文</a></p>
 
-![Perch Owl for macOS](docs/perch-en.png)
+<p align="center">
+  <img src="docs/perch-en.png" width="100%" alt="Perch Owl for macOS. An owl hangs above an example training run at 27 of 40.">
+</p>
 
-Perch Owl is a desktop owl that keeps your experiment progress in sight. Pin a run to the edge of your Mac screen and see how far it’s gone without reopening a terminal.
+<p align="center"><strong>Track runs on your Mac desktop. Summarize selected Codex chats.</strong></p>
 
-**[Download for Mac (.dmg)](https://github.com/flashlight-8302/Perch-Owl/releases/download/v0.1.0/Perch-Owl-0.1.0-universal.dmg)** · [Latest release](https://github.com/flashlight-8302/Perch-Owl/releases/latest) · [SHA-256](https://github.com/flashlight-8302/Perch-Owl/releases/download/v0.1.0/Perch-Owl-0.1.0-universal.dmg.sha256)
+<p align="center">
+  <a href="https://github.com/flashlight-8302/Perch-Owl/releases/download/v0.1.0/Perch-Owl-0.1.0-universal.dmg"><img src="docs/download-en.png" width="226" alt="Download Perch Owl v0.1.0 for Mac (.dmg)"></a>
+</p>
 
-macOS 14 or later · Apple silicon and Intel · The app interface is in Simplified Chinese.
+<p align="center">
+  macOS 14+ &nbsp;·&nbsp; Apple silicon &amp; Intel<br>
+  v0.1.0 &nbsp;·&nbsp; <a href="https://github.com/flashlight-8302/Perch-Owl/releases/latest">Latest release</a> &nbsp;·&nbsp;
+  <a href="https://github.com/flashlight-8302/Perch-Owl/releases/download/v0.1.0/Perch-Owl-0.1.0-universal.dmg.sha256">SHA-256</a>
+</p>
 
-## Try the demo
+## Get started
 
-1. Open the DMG and drag **Perch Owl** into **Applications**.
-2. Launch **Perch Owl** from Applications. If macOS blocks it, review [Apple’s guidance](https://support.apple.com/guide/mac-help/mh40616/mac) before continuing.
-3. Click **载入示例** (Load demo). You should see **Demo · 12/40**. This is a fixed example.
+No login or Python setup needed for local monitoring. The app uses Simplified Chinese.
 
-No account, developer tools, or separate Python installation is needed for the demo or local monitoring.
+1. **Install.** Open the DMG and drag **Perch Owl** into **Applications**.
+2. **Launch.** Open **Perch Owl** from Applications. If macOS blocks it, see [Apple’s guidance](https://support.apple.com/guide/mac-help/mh40616/mac).
+3. **Try the demo.** Click **载入示例** (Load demo). The sample stays at **12/40**.
 
-Can’t find the panel? Right-click the owl and choose **隔夜实验助手** (Experiment monitor). Drag the owl to a screen edge to tuck it away, or to the top to hang it upside down.
+| On the owl | What happens |
+| :--- | :--- |
+| Right-click | Choose **隔夜实验助手** to reopen the experiment monitor. |
+| Double-click | Open your Codex chats and summary settings. |
+| Drag to an edge | Tuck the owl away. At the top, it hangs upside down. |
 
-## Track your own experiment
+## Track a run
 
-Have your script update a file called `status.json` as it runs. Start with this example.
+Have your script update a file called `status.json`. To try it by hand, save this example.
 
 ```json
-{"project":"Training","title":"Epochs","state":"running","completed":13,"total":40}
+{
+  "project": "Training",
+  "title": "Epochs",
+  "state": "running",
+  "completed": 13,
+  "total": 40
+}
 ```
 
-Click **添加实验** (Add experiment) and select the file. Confirm with **添加监控** (Start monitoring). Click the pin to keep progress on your desktop. Change `completed` to `14` and save. The display should show **14/40** in about five seconds.
+1. Click **添加实验** (Add experiment). Select the file and confirm with **添加监控** (Start monitoring).
+2. Click the **pin** to keep this run on your desktop.
+3. Change `completed` to `14` and save. Expect **14/40** in about five seconds.
 
-Perch Owl only reads the progress your script reports. It can’t tell whether a process is alive. Pausing monitoring leaves your experiment running.
+Perch Owl reads the last progress your script reported. It can’t tell whether the process is still alive. Pausing monitoring leaves the experiment running.
 
 <details>
-<summary>File format and remote monitoring</summary>
+<summary><strong>JSON fields and file limits</strong></summary>
 
-- Use one UTF-8 JSON file per run, up to 64 KiB. Select the file itself, not a symlink. Write updates to a temporary file and replace the original atomically.
-- Use integers for `completed` and `total`. The total must be positive, and progress must be between zero and the total. The labels `project` and `title` are optional.
-- Use `running`, `waiting`, `pending`, `done`, `stopped`, `error`, `partial`, `snapshot`, or `preview` for `state`. Mark a run `done` only when the counts match. A running file becomes stale after 30 minutes without an update.
-- For one remote file, open **监控来源 → 添加 SSH 来源**. Enter a trusted SSH host alias and an absolute JSON path. Use letters A–Z or a–z, digits, dots, slashes, hyphens, or underscores. Verify the host first and set up non-interactive SSH access. The remote host needs Python 3. While enabled, Perch Owl reads the file over SSH about every two minutes.
+Use one UTF-8 JSON file per run, up to 64 KiB. Select the file itself. Symlinks are unsupported. For reliable updates, write a temporary file and replace the original atomically.
+
+| Field | Value |
+| :--- | :--- |
+| `project`, `title` | Optional labels for the project and run. |
+| `completed`, `total` | Integers with `0 ≤ completed ≤ total` and `total > 0`. |
+| `state` | `running`, `waiting`, `pending`, `done`, `stopped`, `error`, `partial`, `snapshot`, or `preview`. |
+
+Use `done` only when the counts match. If a running file stops updating for 30 minutes, the monitor flags it as stale.
 
 </details>
 
-## Optional Codex summaries
+<details>
+<summary><strong>Monitor a remote run over SSH</strong></summary>
 
-Double-click the owl to open your chats. In **设置** (Settings), pick a model using your Codex account or a Chat Completions API. Turn on only the chats you want summarized. Summaries start with the next completed assistant reply. Archiving a chat pauses summaries and restoring it resumes them.
+Perch Owl supports one remote file. SSH monitoring is off by default. When enabled, it reads the file about every two minutes.
 
-This requires compatible local Codex chats. To save memories or run backups, install and start [Claude-Mem](https://github.com/thedotmack/claude-mem) separately.
+1. Verify the host and set up non-interactive SSH access. The remote machine needs Python 3.
+2. Open **监控来源 → 添加 SSH 来源** (Monitoring sources → Add SSH source).
+3. Enter a trusted SSH alias and the absolute path to the remote JSON file.
 
-**Privacy** · No chats are selected by default. A remote model receives the selected replies, which may include sensitive information and incur charges. Experiment files are not sent to the model.
+Use only letters A–Z or a–z, digits, dots, slashes, hyphens, and underscores in the path.
+
+</details>
+
+## Summarize Codex chats
+
+You’ll need compatible local Codex chats. To save memories or run backups, install and start [Claude-Mem](https://github.com/thedotmack/claude-mem) separately.
+
+1. Double-click the owl and open **设置** (Settings).
+2. Pick a model through your Codex account or a Chat Completions API.
+3. Enable summaries for individual chats. The next completed assistant reply starts the first summary.
+
+Archiving a chat pauses summaries. Restoring it resumes them.
+
+> **Privacy** — All chats start with summaries off. A remote model receives assistant replies from enabled chats. Replies may contain sensitive information, and requests may incur charges. Experiment files stay out of model requests.
 
 <details>
-<summary>Models, storage, and data sharing</summary>
+<summary><strong>Models, storage, and data sharing</strong></summary>
 
 - Choose a default model and level of detail, or override them per project or chat. Memory mode keeps more context from a single reply. Usage counts come from the provider. Missing counts stay unknown.
 - The app reads the chat list from `~/.codex/state_5.sqlite` and selected chat logs locally. Each summary uses up to 22,000 characters of one assistant reply.
@@ -60,8 +102,10 @@ This requires compatible local Codex chats. To save memories or run backups, ins
 
 </details>
 
+## Development and credits
+
 <details>
-<summary>Build from source</summary>
+<summary><strong>Build from source</strong></summary>
 
 Use Swift 6.2, the macOS 26 SDK, and Python 3 at `/usr/bin/python3`. The development build uses system Python. The DMG bundles Python.
 
@@ -76,7 +120,5 @@ open ".build/Perch Owl.app"
 Tests use simulated SSH and require no model credentials. See the [DMG build and release guide (Chinese)](packaging/README.md).
 
 </details>
-
-## Credits
 
 Perch Owl is an independent [MIT-licensed](LICENSE) project inspired by [Claude-Mem](https://github.com/thedotmack/claude-mem). Thanks to Alex Newman and the Claude-Mem community. Claude-Mem is a separate project with its own license. See [third-party notices](THIRD_PARTY_NOTICES.md).
