@@ -8,6 +8,7 @@ compile() {
 compile SessionFolds.swift tests/SessionFoldsTests.swift -o "$p/fold-check"
 "$p/fold-check"
 for t in Backplate Usage SummaryAndBackup; do
+    echo "Running Swift suite: $t"
     compile Status.swift Glass.swift Owl.swift Perch.swift Usage.swift Backup.swift SummaryDigest.swift "tests/${t}Tests.swift" -o "$p/$t-check"
     "$p/$t-check"
 done

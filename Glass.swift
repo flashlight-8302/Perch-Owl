@@ -60,7 +60,11 @@ struct GlassOptions: DynamicProperty {
     @Environment(\.accessibilityReduceTransparency) var solid
 
     var material:CompanionMaterial {
-        CompanionMaterial.resolve(enabled:enabled,clear:clear,reduceTransparency:solid)
+        material(reduceTransparency:solid)
+    }
+
+    func material(reduceTransparency:Bool) -> CompanionMaterial {
+        CompanionMaterial.resolve(enabled:enabled,clear:clear,reduceTransparency:reduceTransparency)
     }
 
     var levels:GlassLevels {
@@ -85,8 +89,13 @@ struct GlassOptions: DynamicProperty {
 /// Keep the settings form mounted so changing materials cannot discard unsaved inputs.
 struct CompanionAppearance: ViewModifier {
     private var options = GlassOptions()
+    // By default follow the user's setting. Offscreen tests can exercise both modes.
+    private let reduceTransparency:Bool?
+    init(reduceTransparency:Bool? = nil) {
+        self.reduceTransparency = reduceTransparency
+    }
     func body(content:Content) -> some View {
-        content.environment(\.companionMaterial,options.material)
+        content.environment(\.companionMaterial,options.material(reduceTransparency:reduceTransparency ?? options.solid))
             .environment(\.glassLevels,options.levels)
     }
 }

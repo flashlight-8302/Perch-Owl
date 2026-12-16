@@ -20,36 +20,48 @@ enum BackplateTests {
         let suite = "local.claudemem.glass-check." + UUID().uuidString
         let defaults = UserDefaults(suiteName:suite)!
         defer { defaults.removePersistentDomain(forName:suite) }
-        let root = HStack {
-            CompanionSurface(radius:24).frame(width:301,height:87).modifier(CompanionAppearance())
-            CompanionSurface().frame(width:442,height:590).modifier(CompanionAppearance())
-        }.defaultAppStorage(defaults)
-        let host = NSHostingView(rootView:root)
+        func fixture(reduceTransparency:Bool) -> some View {
+            HStack {
+                CompanionSurface(radius:24).frame(width:301,height:87)
+                CompanionSurface().frame(width:442,height:590)
+            }.modifier(CompanionAppearance(reduceTransparency:reduceTransparency))
+                .defaultAppStorage(defaults)
+        }
+        let host = NSHostingView(rootView:fixture(reduceTransparency:false))
         let window = NSPanel(contentRect:NSRect(x:0,y:0,width:780,height:610),
                              styleMask:.borderless,backing:.buffered,defer:false)
         window.isOpaque = false
         window.backgroundColor = .clear
         window.contentView = host
+        window.setFrameOrigin(NSPoint(x:-10000,y:-10000))
+        window.orderFrontRegardless()
+        defer { window.orderOut(nil) }
         func find(_ view:NSView) -> [NSGlassEffectView] {
             if let glass = view as? NSGlassEffectView { return [glass] }
             return view.subviews.flatMap(find)
         }
-        func check(_ style:NSGlassEffectView.Style?,opacity:Double = 0.85) {
-            host.layoutSubtreeIfNeeded()
-            RunLoop.current.run(until:Date(timeIntervalSinceNow:0.32))
-            host.layoutSubtreeIfNeeded()
-            let surfaces = find(host)
-            if let style {
-                precondition(surfaces.count == 2)
-                precondition(surfaces.allSatisfy { $0.style == style && abs($0.alphaValue-opacity) < 0.01 })
-                precondition(Set(surfaces.map(\.cornerRadius)) == [22,24])
-                precondition(surfaces.contains { $0.frame.size == NSSize(width:301,height:87) })
-                precondition(surfaces.contains { $0.frame.size == NSSize(width:442,height:590) })
-            } else {
-                precondition(surfaces.isEmpty)
-            }
-            precondition(host.alphaValue == 1 && window.alphaValue == 1)
+        func check(_ style:NSGlassEffectView.Style?,opacity:Double = 0.85,line:UInt = #line) {
+            let deadline = ProcessInfo.processInfo.systemUptime + 5
+            repeat {
+                RunLoop.current.run(until:Date(timeIntervalSinceNow:0.05))
+                host.layoutSubtreeIfNeeded()
+                let surfaces = find(host)
+                guard host.alphaValue == 1 && window.alphaValue == 1 else { continue }
+                if let style {
+                    if surfaces.count == 2,
+                       surfaces.allSatisfy({ $0.style == style && abs($0.alphaValue-opacity) < 0.01 }),
+                       Set(surfaces.map(\.cornerRadius)) == [22,24],
+                       surfaces.contains(where:{ $0.frame.size == NSSize(width:301,height:87) }),
+                       surfaces.contains(where:{ $0.frame.size == NSSize(width:442,height:590) }) { return }
+                } else if surfaces.isEmpty { return }
+            } while ProcessInfo.processInfo.systemUptime < deadline
+            let observed = find(host).map { ($0.style.rawValue,$0.alphaValue,$0.cornerRadius,$0.frame) }
+            fatalError("Glass at line \(line): expected \(String(describing:style)) / \(opacity), got \(observed)")
         }
+        check(.regular)
+        host.rootView = fixture(reduceTransparency:true)
+        check(nil)
+        host.rootView = fixture(reduceTransparency:false)
         check(.regular)
         defaults.set(true,forKey:CompanionMaterial.clearKey)
         check(.clear)
