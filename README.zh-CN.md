@@ -34,16 +34,21 @@
 
 ### 让 Codex 帮你安装
 
-在 Mac 上将下面这段话发给 Codex。[安装技能](skills/perch-owl/SKILL.md)会校验 v0.1.1 安装包。应用安装在 `~/Applications`。已有版本会保留。新安装默认关闭会话摘要和 SSH。
+把下面这段话发给 Mac 上的 Codex。[安装技能](skills/perch-owl/SKILL.md)会先检查两个应用。已有版本会保留。
 
 ```text
 请用 $skill-installer 安装这个技能
 https://github.com/flashlight-8302/Perch-Owl/tree/main/skills/perch-owl
 现在读取已安装的 SKILL.md。
-用它在这台 Mac 上安装 Perch Owl。
-打开应用。
+用它安装 Perch Owl。
+先检测 Claude-Mem，仅在缺失时安装。
+打开猫头鹰。
 验证内置示例。
 ```
+
+**只想看实验进度？** 删掉上面提到 Claude-Mem 的一行即可。猫头鹰默认装在 `~/Applications`。
+
+新装 Claude-Mem 需要 Node.js 和 npx。官方安装器可能会安装 Bun。请在本机设置页自行选择账号和集成。已有服务未运行时，技能会提示检查，不会重装。
 
 以后可以对 Codex 说「用 $perch-owl 接入这个项目的训练脚本」。手动安装无需这个技能。
 
@@ -128,7 +133,7 @@ https://github.com/flashlight-8302/Perch-Owl/tree/main/skills/perch-owl
 
 ## 整理 Codex 会话
 
-此功能需要兼容的本机 Codex 会话。保存记忆和备份还需要 [Claude-Mem](https://github.com/thedotmack/claude-mem)。请单独安装该服务。使用前请先启动它。
+此功能需要兼容的本机 Codex 会话。保存记忆和备份还需要 [Claude-Mem](https://github.com/thedotmack/claude-mem)。上面的技能可以帮你安装。使用前请确认服务已启动。
 
 1. 双击猫头鹰。
 2. 打开 **「设置」**。

@@ -1,6 +1,7 @@
 #!/bin/bash
-# Stock macOS tools only. No sudo, model calls, preference changes or auto-launch.
+# The Perch Owl path uses stock macOS tools. Claude-Mem is a separate opt-in.
 set -euo pipefail
+user_path=$PATH
 export PATH=/usr/bin:/bin:/usr/sbin:/sbin
 umask 077
 
@@ -13,10 +14,10 @@ bundle_id=io.github.baijia-yu.perchowl
 fail() { printf 'Perch Owl: %s\n' "$*" >&2; exit 1; }
 present() { [[ -e "$1" || -L "$1" ]]; }
 
-[[ $# == 1 ]] || fail 'Choose --check, --install or --integrations.'
+[[ $# == 1 ]] || fail 'Choose --check, --install, --install-with-memory or --integrations.'
 case "$1" in
-    --check|--install|--integrations) ;;
-    *) fail 'Choose --check, --install or --integrations.' ;;
+    --check|--install|--install-with-memory|--integrations) ;;
+    *) fail 'Choose --check, --install, --install-with-memory or --integrations.' ;;
 esac
 [[ "$(uname -s)" == Darwin ]] || fail 'Run this on the target Mac, not a remote Linux host.'
 [[ "$HOME" == /* && "$HOME" != / && -d "$HOME" ]] || fail 'A local user home is required.'
@@ -26,6 +27,16 @@ printf 'macOS %s (%s)\n' "$os" "$cpu"
 [[ "${os%%.*}" -ge 14 ]] || fail 'macOS 14 or later is required.'
 [[ "$cpu" == arm64 || "$cpu" == x86_64 ]] || fail 'Unsupported CPU.'
 
+scripts=$(cd "$(dirname "$0")" && pwd)
+if [[ $1 == --check || $1 == --integrations || $1 == --install-with-memory ]]; then
+    PATH="$user_path" /bin/bash "$scripts/claude-mem.sh" --check
+fi
+if [[ $1 == --install-with-memory ]]; then
+    # Keep going to the memory check even when the owl was already installed.
+    /bin/bash "$scripts/setup.sh" --install
+    PATH="$user_path" exec /bin/bash "$scripts/claude-mem.sh" --install
+fi
+
 if [[ $1 == --integrations ]]; then
     # Existence checks only. Presence does not establish login or service health.
     indicator() {
@@ -33,7 +44,6 @@ if [[ $1 == --integrations ]]; then
     }
     indicator 'Codex chat index' "$HOME/.codex/state_5.sqlite"
     indicator 'Codex CLI in ChatGPT.app' '/Applications/ChatGPT.app/Contents/Resources/codex-cli/CodexCLI.app/Contents/MacOS/codex'
-    indicator 'Claude-Mem data directory' "$HOME/.claude-mem"
     exit 0
 fi
 

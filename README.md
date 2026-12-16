@@ -34,14 +34,19 @@ No login or Python setup needed for local monitoring.
 
 ### Install with Codex
 
-Paste this into Codex **on your Mac**. The [Perch Owl skill](skills/perch-owl/SKILL.md) checks the v0.1.1 download and installs it in `~/Applications`. It keeps existing copies and leaves chat summaries and SSH off on a new install.
+Paste this into Codex **on your Mac**. The [skill](skills/perch-owl/SKILL.md) checks both installations first and keeps existing copies.
 
 ```text
 Use $skill-installer to install this skill:
 https://github.com/flashlight-8302/Perch-Owl/tree/main/skills/perch-owl
-Read the installed SKILL.md now. Use it to install Perch Owl on this Mac,
-open the app, and check the built-in demo.
+Read the installed SKILL.md now. Use it to install Perch Owl.
+Check for Claude-Mem first and install it only if missing.
+Open Perch Owl and check the built-in demo.
 ```
+
+**Only tracking experiments?** Omit the Claude-Mem line. The owl installs in `~/Applications`.
+
+A new Claude-Mem installation needs Node.js and npx. The official installer may install Bun. Choose your account and integrations in the local setup window. If an existing worker is offline, the skill reports it and skips reinstallation.
 
 You can later ask Codex to “Use $perch-owl to connect this project’s training script to the owl.” The app works without the skill.
 
@@ -109,7 +114,7 @@ Use only letters A–Z or a–z, digits, dots, slashes, hyphens, and underscores
 
 ## Summarize Codex chats
 
-You’ll need compatible local Codex chats. To save memories or run backups, install and start [Claude-Mem](https://github.com/thedotmack/claude-mem) separately.
+You’ll need compatible local Codex chats. Saving memories and running backups require a running [Claude-Mem](https://github.com/thedotmack/claude-mem) worker. The skill above can install it if missing.
 
 1. Double-click the owl and open **Settings**.
 2. Pick a model through your Codex account or a Chat Completions API.
