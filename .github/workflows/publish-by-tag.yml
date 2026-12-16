@@ -15,13 +15,27 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 8
     steps:
-      - name: Update v0.1.0 notes without replacing assets
+      - name: Download and verify the existing public release
+        shell: bash
+        run: |
+          set -euo pipefail
+          file=Perch-Owl-0.1.0-universal.dmg
+          base=https://github.com/Baijia-Yu/Perch-Owl/releases/download/v0.1.0
+          curl -q -fsSL --retry 3 --proto '=https' "$base/$file" -o "$file"
+          printf '%s  %s\n' 1a1c211698c6083a4d82c630fdc48dd90db6868d8b45eb9daa4d4983b3871bd2 "$file" > "$file.sha256"
+          sha256sum -c "$file.sha256"
+      - name: Publish the DMG and checksum
         shell: bash
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
           set -euo pipefail
+          file=Perch-Owl-0.1.0-universal.dmg
           test "$(gh api "repos/$GITHUB_REPOSITORY/git/ref/tags/v0.1.0" --jq .object.sha)" = 56f837f59ef87eaf341831bb420c10e3df4343e1
+          if gh release view v0.1.0 --repo "$GITHUB_REPOSITORY" --json url; then
+            echo "Existing release left unchanged"
+            exit 0
+          fi
           cat > notes.md <<'RELEASE'
           **[下载 Perch Owl v0.1.0 通用版 DMG](https://github.com/flashlight-8302/Perch-Owl/releases/download/v0.1.0/Perch-Owl-0.1.0-universal.dmg)** · [SHA-256](https://github.com/flashlight-8302/Perch-Owl/releases/download/v0.1.0/Perch-Owl-0.1.0-universal.dmg.sha256) · macOS 14+ · Apple 芯片和 Intel
 
@@ -58,21 +72,5 @@ jobs:
 
           请参阅[使用与隐私说明](https://github.com/flashlight-8302/Perch-Owl/blob/main/README.md)及[上游许可说明](https://github.com/flashlight-8302/Perch-Owl/blob/v0.1.0/THIRD_PARTY_NOTICES.md)。本仓库独立实现采用 MIT 许可。Claude-Mem 单独分发。
           RELEASE
-          gh api "repos/$GITHUB_REPOSITORY/releases/tags/v0.1.0" > current.json
-          python3 - <<'PYTHON'
-          import hashlib, json, pathlib
-          r = json.loads(pathlib.Path("current.json").read_text())
-          body = r["body"]
-          notes = pathlib.Path("notes.md").read_text()
-          if r["id"] != 484548522:
-              raise SystemExit("Unexpected release")
-          if body != notes:
-              if hashlib.sha256(body.encode()).hexdigest() != "123f30d0c5bb6e60029864710999e6e105984cd17b6e12ff95a7fd452af08566":
-                  raise SystemExit("Release notes changed independently")
-              if notes != body.replace(body.split("\n\n")[1] + "\n\n", "", 1):
-                  raise SystemExit("Unexpected changes to release notes")
-              pathlib.Path("edit.json").write_text(json.dumps({"body": notes}))
-          PYTHON
-          if test -f edit.json; then
-            gh api --method PATCH "repos/$GITHUB_REPOSITORY/releases/484548522" --input edit.json --silent
-          fi
+          gh release create v0.1.0 --repo "$GITHUB_REPOSITORY" --verify-tag --latest \
+            --title 'Perch Owl v0.1.0 · 隔夜实验与会话摘要' --notes-file notes.md "$file" "$file.sha256"
