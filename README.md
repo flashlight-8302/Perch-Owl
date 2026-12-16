@@ -23,7 +23,7 @@
 <summary><strong>Watch the full demo here (muted)</strong></summary>
 
 <p align="center">
-  <a href="https://raw.githubusercontent.com/flashlight-8302/Perch-Owl/main/docs/Perch-Owl.mp4"><img src="docs/demo.webp" width="324" alt="Select a status file, pin the experiment and see the run finish."></a>
+  <a href="https://raw.githubusercontent.com/flashlight-8302/Perch-Owl/main/docs/Perch-Owl-en.mp4"><img src="docs/demo-en.webp" width="324" alt="Select a status file, pin the experiment and see the run finish."></a>
 </p>
 
 </details>
