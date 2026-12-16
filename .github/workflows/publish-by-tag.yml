@@ -1,8 +1,12 @@
 name: Publish verified Perch Owl installer
 on:
+  workflow_dispatch:
   push:
+    branches: [main]
+    paths: [.github/workflows/publish-by-tag.yml]
     tags:
       - v0.1.0
+concurrency: perch-owl-v0.1.0
 permissions:
   contents: write
 jobs:
@@ -27,6 +31,11 @@ jobs:
         run: |
           set -euo pipefail
           file=Perch-Owl-0.1.0-universal.dmg
+          test "$(gh api "repos/$GITHUB_REPOSITORY/git/ref/tags/v0.1.0" --jq .object.sha)" = 56f837f59ef87eaf341831bb420c10e3df4343e1
+          if gh release view v0.1.0 --repo "$GITHUB_REPOSITORY" --json url; then
+            echo "Existing release left unchanged"
+            exit 0
+          fi
           cat > notes.md <<'RELEASE'
           **[下载 Perch Owl v0.1.0 通用版 DMG](https://github.com/flashlight-8302/Perch-Owl/releases/download/v0.1.0/Perch-Owl-0.1.0-universal.dmg)** · [SHA-256](https://github.com/flashlight-8302/Perch-Owl/releases/download/v0.1.0/Perch-Owl-0.1.0-universal.dmg.sha256) · macOS 14+ · Apple 芯片和 Intel
 
